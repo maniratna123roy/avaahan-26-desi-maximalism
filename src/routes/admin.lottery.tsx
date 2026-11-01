@@ -250,7 +250,7 @@ function LotteryPage() {
       ) : lot.phase === "result-pending" || lot.phase === "confirming" ? (
         <>
           <Button size="xl" variant="teal" onClick={confirm} disabled={lot.phase === "confirming"}><Check className="!size-6" /> CONFIRM ASSIGNMENT</Button>
-          <Button size="xl" variant="outline" onClick={() => setAskRedraw(true)} disabled={lot.phase === "confirming"}><RotateCcw className="!size-6" /> REDRAW</Button>
+          <Button size="xl" variant="outline" onClick={() => (document.fullscreenElement ? redraw() : setAskRedraw(true))} disabled={lot.phase === "confirming"}><RotateCcw className="!size-6" /> REDRAW</Button>
         </>
       ) : (
         <Button size="xl" onClick={start} disabled={lot.phase !== "domain-selected" || eligible.length < drawSize} className="min-w-56">
