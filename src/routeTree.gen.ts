@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDomainsRouteImport } from './routes/admin.domains'
+import { Route as AdminLotteryRouteImport } from './routes/admin.lottery'
 import { Route as AdminTeamsRouteImport } from './routes/admin.teams'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const AdminDomainsRoute = AdminDomainsRouteImport.update({
   path: '/domains',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLotteryRoute = AdminLotteryRouteImport.update({
+  id: '/lottery',
+  path: '/lottery',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTeamsRoute = AdminTeamsRouteImport.update({
   id: '/teams',
   path: '/teams',
@@ -45,12 +51,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin/domains': typeof AdminDomainsRoute
+  '/admin/lottery': typeof AdminLotteryRoute
   '/admin/teams': typeof AdminTeamsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin/domains': typeof AdminDomainsRoute
+  '/admin/lottery': typeof AdminLotteryRoute
   '/admin/teams': typeof AdminTeamsRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -59,16 +67,29 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin/domains': typeof AdminDomainsRoute
+  '/admin/lottery': typeof AdminLotteryRoute
   '/admin/teams': typeof AdminTeamsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/admin/domains' | '/admin/teams' | '/admin/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/admin/domains'
+    | '/admin/lottery'
+    | '/admin/teams'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin/domains' | '/admin/teams' | '/admin'
+  to: '/' | '/admin/domains' | '/admin/lottery' | '/admin/teams' | '/admin'
   id:
-    '__root__' | '/' | '/admin' | '/admin/domains' | '/admin/teams' | '/admin/'
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/admin/domains'
+    | '/admin/lottery'
+    | '/admin/teams'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDomainsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/lottery': {
+      id: '/admin/lottery'
+      path: '/lottery'
+      fullPath: '/admin/lottery'
+      preLoaderRoute: typeof AdminLotteryRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/teams': {
       id: '/admin/teams'
       path: '/teams'
@@ -118,12 +146,14 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminDomainsRoute: typeof AdminDomainsRoute
+  AdminLotteryRoute: typeof AdminLotteryRoute
   AdminTeamsRoute: typeof AdminTeamsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminDomainsRoute: AdminDomainsRoute,
+  AdminLotteryRoute: AdminLotteryRoute,
   AdminTeamsRoute: AdminTeamsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
