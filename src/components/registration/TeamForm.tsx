@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Minus, Plus, Crown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { FieldErrors, RegistrationInput } from "@/lib/validation";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  initial?: RegistrationInput;
+  minSize: number;
+  maxSize: number;
+  submitLabel: string;
+  disabled?: boolean;
+  onSubmit: (input: RegistrationInput) => Promise<{ fieldErrors?: FieldErrors; error?: string } | void>;
+  compact?: boolean;
+}
+
+const emptyMembers = (n: number) => Array.from({ length: n }, () => ({ name: "", email: "" }));
+
+export function Field({
+  id,
+  label,
+  error,
+  children,
+  hint,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs font-bold uppercase tracking-wider">
+        {label}
+      </label>
+      {children}
+      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {error && (
+        <p id={`${id}-err`} role="alert" className="text-xs font-semibold text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export const inputCls = (err?: string) =>
+  cn(
+    "h-11 w-full rounded-sm border-2 border-ink bg-card px-3 text-sm outline-none transition-shadow focus:shadow-hard-sm focus:bg-background",
+    err && "border-destructive bg-destructive/5",
+  );
+
+export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onSubmit, compact }: Props) {
+  const [teamName, setTeamName] = useState(initial?.teamName ?? "");
+  const [leaderPhone, setLeaderPhone] = useState(initial?.leaderPhone ?? "");
+  const [members, setMembers] = useState(initial?.members ?? emptyMembers(minSize));
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  const setMember = (i: number, key: "name" | "email", v: string) =>
+    setMembers((m) => m.map((x, j) => (j === i ? { ...x, [key]: v } : x)));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || disabled) return;
+    setBusy(true);
+    setFormError(undefined);
+    try {
+      const res = await onSubmit({ teamName, leaderPhone, members });
+      setErrors(res?.fieldErrors ?? {});
+      setFormError(res?.error);
+      if (res?.fieldErrors) {
+        const first = Object.keys(res.fieldErrors)[0];
+        document.getElementById(`f-${first.replace(/\./g, "-")}`)?.focus();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <fieldset disabled={disabled || busy} className="flex flex-col gap-6">
+        <div className={cn("grid gap-4", !compact && "md:grid-cols-2")}>
+          <Field id="f-teamName" label="Team name" error={errors.teamName}>
+            <input id="f-teamName" className={inputCls(errors.teamName)} value={teamName} maxLength={40}
+              onChange={(e) => setTeamName(e.target.value)} aria-invalid={!!errors.teamName} autoComplete="off" />
+          </Field>
+          <Field id="f-leaderPhone" label="Leader phone" error={errors.leaderPhone} hint="10-digit Indian mobile">
+            <input id="f-leaderPhone" className={inputCls(errors.leaderPhone)} value={leaderPhone} inputMode="tel"
+              onChange={(e) => setLeaderPhone(e.target.value)} aria-invalid={!!errors.leaderPhone} autoComplete="tel" placeholder="98XXXXXXXX" />
+          </Field>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-y-2 border-dashed border-ink py-3">
+          <p className="text-sm font-bold uppercase tracking-wider">
+            Team members · <span className="font-mono">{members.length}</span>/{maxSize}
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={members.length <= minSize}
+              onClick={() => setMembers((m) => m.slice(0, -1))} aria-label="Remove last member">
+              <Minus /> Remove
+            </Button>
+            <Button type="button" size="sm" variant="secondary" disabled={members.length >= maxSize}
+              onClick={() => setMembers((m) => [...m, { name: "", email: "" }])}>
+              <Plus /> Add member
+            </Button>
+          </div>
+        </div>
+        {errors.teamSize && <p role="alert" className="text-sm font-semibold text-destructive">{errors.teamSize}</p>}
+
+        <ol className="flex flex-col gap-4">
+          {members.map((m, i) => (
+            <li key={i} className={cn("relative border-2 border-ink p-4", i === 0 ? "bg-secondary/40" : "bg-card")}>
+              <span className={cn("absolute -top-3 left-3 border-2 border-ink px-2 text-xs font-bold uppercase", i === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>
+                {i === 0 ? (<span className="inline-flex items-center gap-1"><Crown className="size-3" /> Team leader</span>) : `Member ${i + 1}${i >= minSize ? " · optional" : ""}`}
+              </span>
+              <div className={cn("mt-2 grid gap-3", !compact && "sm:grid-cols-2")}>
+                <Field id={`f-members-${i}-name`} label="Full name" error={errors[`members.${i}.name`]}>
+                  <input id={`f-members-${i}-name`} className={inputCls(errors[`members.${i}.name`])} value={m.name}
+                    onChange={(e) => setMember(i, "name", e.target.value)} autoComplete={i === 0 ? "name" : "off"} />
+                </Field>
+                <Field id={`f-members-${i}-email`} label="Email" error={errors[`members.${i}.email`]}>
+                  <input id={`f-members-${i}-email`} type="email" className={inputCls(errors[`members.${i}.email`])} value={m.email}
+                    onChange={(e) => setMember(i, "email", e.target.value)} autoComplete={i === 0 ? "email" : "off"} />
+                </Field>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </fieldset>
+
+      {formError && (
+        <p role="alert" className="border-2 border-ink bg-destructive px-4 py-3 text-sm font-bold text-destructive-foreground">
+          {formError}
+        </p>
+      )}
+      <Button type="submit" size={compact ? "lg" : "xl"} disabled={disabled || busy} className="w-full">
+        {busy ? "Saving…" : submitLabel}
+      </Button>
+    </form>
+  );
+}
