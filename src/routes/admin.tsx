@@ -1,0 +1,154 @@
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { LayoutDashboard, Users, Layers, Dices, History, Trophy, Download, Settings, LogOut, ShieldAlert } from "lucide-react";
+import { EVENT_ASSETS } from "@/config/event";
+import { endSession, hasPasscode, hasSession, setPasscode, startSession, verifyPasscode } from "@/lib/auth";
+import { getLoadMessages, useAppState, useStoreLoaded } from "@/lib/store";
+import { Button } from "@/components/ui/button";
+import { Field, inputCls } from "@/components/registration/TeamForm";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "Organiser Console · Ideathon" },
+      { name: "description", content: "Private organiser console for the Ideathon." },
+      { name: "robots", content: "noindex, nofollow" },
+      { property: "og:title", content: "Organiser Console · Ideathon" },
+      { property: "og:description", content: "Private organiser console." },
+    ],
+  }),
+  component: AdminLayout,
+});
+
+const NAV = [
+  { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+  { to: "/admin/teams", label: "Teams", icon: Users },
+  { to: "/admin/domains", label: "Domains", icon: Layers },
+  { to: "/admin/lottery", label: "Live Lottery", icon: Dices },
+  { to: "/admin/history", label: "History", icon: History },
+  { to: "/admin/results", label: "Final Results", icon: Trophy },
+  { to: "/admin/exports", label: "Exports", icon: Download },
+  { to: "/admin/settings", label: "Settings", icon: Settings },
+] as const;
+
+function AdminLayout() {
+  const [auth, setAuth] = useState<"checking" | "setup" | "login" | "in">("checking");
+  useEffect(() => {
+    setAuth(hasSession() ? "in" : hasPasscode() ? "login" : "setup");
+  }, []);
+
+  if (auth === "checking") return <div className="min-h-screen bg-maroon" />;
+  if (auth !== "in") return <Gate mode={auth} onDone={() => setAuth("in")} />;
+  return <Shell onLogout={() => { endSession(); setAuth("login"); }} />;
+}
+
+function Shell({ onLogout }: { onLogout: () => void }) {
+  const app = useAppState();
+  const loaded = useStoreLoaded();
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const msgs = loaded ? getLoadMessages() : [];
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-background lg:flex-row">
+      <aside className="border-b-[3px] border-ink bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r-[3px]">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 lg:flex-col lg:items-start">
+          <div className="flex items-center gap-3">
+            <img src={EVENT_ASSETS.logo} alt={app.config.parentEventName} className="h-7 w-auto brightness-0 invert lg:h-8" />
+          </div>
+          <div className="text-right lg:text-left">
+            <p className="font-hero text-2xl leading-none text-haldi">{app.config.eventName}</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-cream/60">Organiser console</p>
+          </div>
+        </div>
+        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-3 lg:flex-col lg:overflow-visible lg:px-3">
+          {NAV.map((n) => {
+            const active = "exact" in n ? path === n.to || path === `${n.to}/` : path.startsWith(n.to);
+            return (
+              <Link key={n.to} to={n.to}
+                className={cn("flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
+                  active ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm" : "border-transparent hover:bg-sidebar-accent")}
+                aria-current={active ? "page" : undefined}>
+                <n.icon className="size-4" /> {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="hidden px-3 lg:absolute lg:bottom-4 lg:block lg:w-64">
+          <Button variant="outline" size="sm" className="w-full" onClick={onLogout}><LogOut /> Lock console</Button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-haldi px-4 py-2 text-xs font-semibold lg:px-8">
+          <p className="flex items-center gap-2"><ShieldAlert className="size-4 shrink-0" />
+            Data is stored in this browser on this device only — not synced across devices. Clearing browser data erases it. Export a backup regularly.</p>
+          <Button variant="outline" size="sm" className="lg:hidden" onClick={onLogout}><LogOut /></Button>
+        </div>
+        <main className="flex-1 px-4 py-8 lg:px-10">
+          {msgs.length > 0 && (
+            <div role="alert" className="brut-sm mb-6 bg-destructive p-4 text-sm text-destructive-foreground">
+              <p className="font-bold uppercase">Data loading notices</p>
+              <ul className="mt-1 list-disc pl-5">{msgs.map((m, i) => <li key={i}>{m}</li>)}</ul>
+            </div>
+          )}
+          {loaded ? <Outlet /> : <p className="text-muted-foreground">Loading data…</p>}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Gate({ mode, onDone }: { mode: "setup" | "login"; onDone: () => void }) {
+  const [pass, setPass] = useState("");
+  const [pass2, setPass2] = useState("");
+  const [err, setErr] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(undefined);
+    setBusy(true);
+    try {
+      if (mode === "setup") {
+        if (pass.length < 8) return setErr("Use at least 8 characters.");
+        if (pass !== pass2) return setErr("Passcodes do not match.");
+        await setPasscode(pass);
+        startSession();
+        onDone();
+      } else {
+        if (await verifyPasscode(pass)) { startSession(); onDone(); }
+        else setErr("Incorrect passcode.");
+      }
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen place-items-center bg-maroon pattern-jaali px-4 py-10">
+      <form onSubmit={submit} className="brut-lg w-full max-w-md bg-cream p-7">
+        <img src={EVENT_ASSETS.logo} alt="" className="h-10 w-auto" />
+        <h1 className="font-hero mt-5 text-5xl">{mode === "setup" ? "Set organiser passcode" : "Organiser login"}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {mode === "setup"
+            ? "No passcode exists in this browser yet. Choose one — it is stored only as a salted hash on this device."
+            : "Enter the organiser passcode for this device."}
+        </p>
+        <div className="mt-6 flex flex-col gap-4">
+          <Field id="pass" label="Passcode"><input id="pass" type="password" autoFocus className={inputCls()} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete={mode === "setup" ? "new-password" : "current-password"} /></Field>
+          {mode === "setup" && (
+            <Field id="pass2" label="Repeat passcode"><input id="pass2" type="password" className={inputCls()} value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" /></Field>
+          )}
+          {err && <p role="alert" className="text-sm font-bold text-destructive">{err}</p>}
+          <Button type="submit" size="lg" disabled={busy}>{busy ? "Checking…" : mode === "setup" ? "Save & enter" : "Unlock"}</Button>
+        </div>
+        <p className="mt-6 border-t-2 border-dashed border-ink pt-3 text-[11px] text-muted-foreground">
+          This is a local browser gate, not server-side security. Anyone with access to this device's browser data could bypass it.
+        </p>
+      </form>
+    </div>
+  );
+}
