@@ -1,0 +1,453 @@
+import { DEFAULT_CONFIG, SCHEMA_VERSION } from "@/config/event";
+import type {
+  Activity,
+  ActivityType,
+  AppState,
+  Assignment,
+  Domain,
+  RegistrationState,
+  Result,
+  Team,
+} from "@/types";
+import { uid } from "./random";
+import { validateRegistration, type FieldErrors, type RegistrationInput } from "./validation";
+
+/* ---------- defaults ---------- */
+
+export function makeDefaultDomains(count: number, capacity: number, now: string): Domain[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: uid("dom"),
+    name: `Domain ${String(i + 1).padStart(2, "0")}`,
+    description: "",
+    order: i + 1,
+    capacity,
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+  }));
+}
+
+export function createDefaultState(now = new Date().toISOString()): AppState {
+  return {
+    version: SCHEMA_VERSION,
+    config: { ...DEFAULT_CONFIG },
+    settings: { registrationOpen: true, soundEnabled: true },
+    teams: [],
+    domains: makeDefaultDomains(DEFAULT_CONFIG.domainCount, DEFAULT_CONFIG.teamsPerDomain, now),
+    assignments: [],
+    activity: [],
+    registrationSequence: 0,
+  };
+}
+
+function log(state: AppState, type: ActivityType, description: string, entityId?: string, now?: string): Activity[] {
+  const entry: Activity = {
+    id: uid("act"),
+    type,
+    entityId,
+    description,
+    timestamp: now ?? new Date().toISOString(),
+  };
+  return [entry, ...state.activity].slice(0, 500);
+}
+
+/* ---------- selectors ---------- */
+
+export const confirmedAssignments = (s: AppState) => s.assignments.filter((a) => a.status === "confirmed");
+
+export function assignmentByTeam(s: AppState): Map<string, Assignment> {
+  return new Map(confirmedAssignments(s).map((a) => [a.teamId, a]));
+}
+
+export const sortedTeams = (s: AppState) =>
+  [...s.teams].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.registrationId.localeCompare(b.registrationId));
+
+export const activeDomains = (s: AppState) => [...s.domains].filter((d) => d.active).sort((a, b) => a.order - b.order);
+
+export type DomainStatus = "pending" | "partial" | "complete";
+
+export interface DomainStat {
+  domain: Domain;
+  assigned: Assignment[];
+  remaining: number;
+  status: DomainStatus;
+}
+
+export function domainStats(s: AppState): DomainStat[] {
+  const conf = confirmedAssignments(s);
+  return [...s.domains]
+    .sort((a, b) => a.order - b.order)
+    .map((domain) => {
+      const assigned = conf.filter((a) => a.domainId === domain.id);
+      const remaining = Math.max(0, domain.capacity - assigned.length);
+      const status: DomainStatus =
+        assigned.length === 0 ? "pending" : assigned.length >= domain.capacity ? "complete" : "partial";
+      return { domain, assigned, remaining, status };
+    });
+}
+
+export function registrationState(s: AppState): RegistrationState {
+  if (s.teams.length >= s.config.registrationCapacity) return "full";
+  return s.settings.registrationOpen ? "open" : "closed";
+}
+
+export function eligibleTeams(s: AppState): Team[] {
+  const assigned = assignmentByTeam(s);
+  return sortedTeams(s).filter((t) => !assigned.has(t.id));
+}
+
+export interface ProgressSummary {
+  totalTeams: number;
+  totalDomains: number;
+  completedDomains: number;
+  partialDomains: number;
+  pendingDomains: number;
+  confirmed: number;
+  requiredSlots: number;
+  remainingSlots: number;
+  unassignedTeams: number;
+  remainingCapacity: number;
+}
+
+export function progress(s: AppState): ProgressSummary {
+  const stats = domainStats(s).filter((d) => d.domain.active);
+  const confirmed = confirmedAssignments(s).length;
+  const requiredSlots = stats.reduce((n, d) => n + d.domain.capacity, 0);
+  return {
+    totalTeams: s.teams.length,
+    totalDomains: stats.length,
+    completedDomains: stats.filter((d) => d.status === "complete").length,
+    partialDomains: stats.filter((d) => d.status === "partial").length,
+    pendingDomains: stats.filter((d) => d.status === "pending").length,
+    confirmed,
+    requiredSlots,
+    remainingSlots: Math.max(0, requiredSlots - confirmed),
+    unassignedTeams: eligibleTeams(s).length,
+    remainingCapacity: Math.max(0, s.config.registrationCapacity - s.teams.length),
+  };
+}
+
+/** Verifies the full allocation constraints. Empty array means valid & complete. */
+export function integrityIssues(s: AppState): string[] {
+  const issues: string[] = [];
+  const conf = confirmedAssignments(s);
+  const teamIds = new Set(s.teams.map((t) => t.id));
+  const domainIds = new Set(s.domains.map((d) => d.id));
+  const perTeam = new Map<string, number>();
+  for (const a of conf) {
+    if (!teamIds.has(a.teamId)) issues.push(`Assignment ${a.id} references a missing team.`);
+    if (!domainIds.has(a.domainId)) issues.push(`Assignment ${a.id} references a missing domain.`);
+    perTeam.set(a.teamId, (perTeam.get(a.teamId) ?? 0) + 1);
+  }
+  for (const [tid, n] of perTeam) if (n > 1) issues.push(`Team ${tid} is assigned ${n} times.`);
+  for (const d of domainStats(s)) {
+    if (d.domain.active && d.assigned.length !== d.domain.capacity)
+      issues.push(`${d.domain.name} has ${d.assigned.length} of ${d.domain.capacity} teams.`);
+    if (!d.domain.active && d.assigned.length) issues.push(`Archived ${d.domain.name} still has assignments.`);
+  }
+  const unassigned = s.teams.filter((t) => !perTeam.has(t.id));
+  if (unassigned.length) issues.push(`${unassigned.length} registered team(s) have no domain.`);
+  if (s.teams.length === 0) issues.push("No teams are registered.");
+  return issues;
+}
+
+export const isComplete = (s: AppState) => integrityIssues(s).length === 0;
+
+/* ---------- mutations (pure: return next state) ---------- */
+
+export function registerTeam(
+  s: AppState,
+  input: RegistrationInput,
+  now = new Date().toISOString(),
+): { ok: true; state: AppState; team: Team } | { ok: false; error: string; fieldErrors?: FieldErrors } {
+  if (s.teams.length >= s.config.registrationCapacity)
+    return { ok: false, error: "Registration is full — all team slots have been taken." };
+  if (!s.settings.registrationOpen) return { ok: false, error: "Registration is currently closed." };
+  const { errors, clean } = validateRegistration(input, s.config, s.teams);
+  if (!clean) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors };
+  const seq = s.registrationSequence + 1;
+  const team: Team = {
+    id: uid("team"),
+    registrationId: `${s.config.registrationIdPrefix}-${String(seq).padStart(4, "0")}`,
+    name: clean.teamName,
+    leaderPhone: clean.leaderPhone,
+    members: clean.members.map((m, i) => ({ id: uid("mem"), name: m.name, email: m.email, isLeader: i === 0 })),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const next: AppState = {
+    ...s,
+    teams: [...s.teams, team],
+    registrationSequence: seq,
+  };
+  next.activity = log(s, "team_registered", `${team.name} registered (${team.registrationId}).`, team.id, now);
+  return { ok: true, state: next, team };
+}
+
+export function editTeam(
+  s: AppState,
+  teamId: string,
+  input: RegistrationInput,
+  now = new Date().toISOString(),
+): { ok: true; state: AppState } | { ok: false; error: string; fieldErrors?: FieldErrors } {
+  const existing = s.teams.find((t) => t.id === teamId);
+  if (!existing) return { ok: false, error: "Team not found." };
+  const { errors, clean } = validateRegistration(input, s.config, s.teams, teamId);
+  if (!clean) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors };
+  const updated: Team = {
+    ...existing,
+    name: clean.teamName,
+    leaderPhone: clean.leaderPhone,
+    members: clean.members.map((m, i) => ({
+      id: existing.members[i]?.id ?? uid("mem"),
+      name: m.name,
+      email: m.email,
+      isLeader: i === 0,
+    })),
+    updatedAt: now,
+  };
+  return {
+    ok: true,
+    state: {
+      ...s,
+      teams: s.teams.map((t) => (t.id === teamId ? updated : t)),
+      assignments: s.assignments.map((a) =>
+        a.teamId === teamId && a.status === "confirmed" ? { ...a, teamLabel: updated.name } : a,
+      ),
+      activity: log(s, "team_edited", `${updated.name} (${updated.registrationId}) was edited.`, teamId, now),
+    },
+  };
+}
+
+/** Deletes a team. Any confirmed assignment is revoked (kept in history), freeing that domain slot. */
+export function deleteTeam(s: AppState, teamId: string, now = new Date().toISOString()): Result<AppState> {
+  const team = s.teams.find((t) => t.id === teamId);
+  if (!team) return { ok: false, error: "Team not found." };
+  const assignments = s.assignments.map((a) =>
+    a.teamId === teamId && a.status === "confirmed"
+      ? { ...a, status: "revoked" as const, revokedAt: now, revokedReason: "Team deleted" }
+      : a,
+  );
+  const hadAssignment = assignments.some((a, i) => a !== s.assignments[i]);
+  let activity = log(s, "team_deleted", `${team.name} (${team.registrationId}) was deleted.`, teamId, now);
+  if (hadAssignment)
+    activity = log({ ...s, activity }, "assignment_revoked", `${team.name}'s domain assignment was revoked (team deleted).`, teamId, now);
+  return { ok: true, value: { ...s, teams: s.teams.filter((t) => t.id !== teamId), assignments, activity } };
+}
+
+export function updateDomain(
+  s: AppState,
+  domainId: string,
+  patch: { name: string; description: string },
+  now = new Date().toISOString(),
+): Result<AppState> {
+  const name = patch.name.trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Domain name is required." };
+  if (name.length > 60) return { ok: false, error: "Domain name must be 60 characters or fewer." };
+  if (s.domains.some((d) => d.id !== domainId && d.name.toLowerCase() === name.toLowerCase()))
+    return { ok: false, error: "Another domain already uses this name." };
+  const d = s.domains.find((x) => x.id === domainId);
+  if (!d) return { ok: false, error: "Domain not found." };
+  return {
+    ok: true,
+    value: {
+      ...s,
+      domains: s.domains.map((x) =>
+        x.id === domainId ? { ...x, name, description: patch.description.trim().slice(0, 300), updatedAt: now } : x,
+      ),
+      activity: log(s, "domain_updated", `Domain "${d.name}" updated${d.name !== name ? ` → "${name}"` : ""}.`, domainId, now),
+    },
+  };
+}
+
+export function addDomain(s: AppState, now = new Date().toISOString()): AppState {
+  const order = Math.max(0, ...s.domains.map((d) => d.order)) + 1;
+  let n = s.domains.length + 1;
+  while (s.domains.some((d) => d.name === `Domain ${String(n).padStart(2, "0")}`)) n++;
+  const domain: Domain = {
+    id: uid("dom"),
+    name: `Domain ${String(n).padStart(2, "0")}`,
+    description: "",
+    order,
+    capacity: s.config.teamsPerDomain,
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return { ...s, domains: [...s.domains, domain], activity: log(s, "domain_added", `${domain.name} added.`, domain.id, now) };
+}
+
+export function setDomainActive(s: AppState, domainId: string, active: boolean, now = new Date().toISOString()): Result<AppState> {
+  const d = s.domains.find((x) => x.id === domainId);
+  if (!d) return { ok: false, error: "Domain not found." };
+  if (!active && confirmedAssignments(s).some((a) => a.domainId === domainId))
+    return { ok: false, error: "This domain has confirmed teams and cannot be archived." };
+  return {
+    ok: true,
+    value: {
+      ...s,
+      domains: s.domains.map((x) => (x.id === domainId ? { ...x, active, updatedAt: now } : x)),
+      activity: log(s, "domain_updated", `${d.name} ${active ? "restored" : "archived"}.`, domainId, now),
+    },
+  };
+}
+
+export function moveDomain(s: AppState, domainId: string, dir: -1 | 1): AppState {
+  const list = [...s.domains].sort((a, b) => a.order - b.order);
+  const i = list.findIndex((d) => d.id === domainId);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return s;
+  [list[i], list[j]] = [list[j], list[i]];
+  return { ...s, domains: list.map((d, k) => ({ ...d, order: k + 1 })) };
+}
+
+export function setRegistrationOpen(s: AppState, open: boolean, now = new Date().toISOString()): AppState {
+  return {
+    ...s,
+    settings: { ...s.settings, registrationOpen: open },
+    activity: log(s, open ? "registration_opened" : "registration_closed", `Registration ${open ? "opened" : "closed"} by organiser.`, undefined, now),
+  };
+}
+
+/** Number of teams a draw for this domain should pick. */
+export function drawSizeFor(s: AppState, domainId: string): number {
+  const st = domainStats(s).find((d) => d.domain.id === domainId);
+  return st ? Math.min(st.remaining, 2) : 0;
+}
+
+/** Atomically confirm a pending draw. All checks run before any change. */
+export function confirmAssignment(
+  s: AppState,
+  domainId: string,
+  teamIds: string[],
+  drawId: string,
+  now = new Date().toISOString(),
+): Result<AppState> {
+  const stat = domainStats(s).find((d) => d.domain.id === domainId);
+  if (!stat || !stat.domain.active) return { ok: false, error: "The selected domain no longer exists or is archived." };
+  if (teamIds.length === 0) return { ok: false, error: "No teams in the pending result." };
+  if (new Set(teamIds).size !== teamIds.length) return { ok: false, error: "The selected teams must be different." };
+  if (teamIds.length > stat.remaining)
+    return { ok: false, error: `${stat.domain.name} only has ${stat.remaining} slot(s) left.` };
+  if (s.assignments.some((a) => a.drawId === drawId)) return { ok: false, error: "This draw has already been confirmed." };
+  const assigned = assignmentByTeam(s);
+  const teams = teamIds.map((id) => s.teams.find((t) => t.id === id));
+  if (teams.some((t) => !t)) return { ok: false, error: "A selected team no longer exists. Please redraw." };
+  if (teamIds.some((id) => assigned.has(id))) return { ok: false, error: "A selected team is already assigned. Please redraw." };
+  const created: Assignment[] = (teams as Team[]).map((t) => ({
+    id: uid("asg"),
+    teamId: t.id,
+    domainId,
+    confirmedAt: now,
+    status: "confirmed",
+    domainLabel: stat.domain.name,
+    teamLabel: t.name,
+    teamRegistrationId: t.registrationId,
+    drawId,
+  }));
+  let activity = s.activity;
+  for (const a of created)
+    activity = log({ ...s, activity }, "assignment_confirmed", `${a.teamLabel} → ${a.domainLabel}.`, a.id, now);
+  return { ok: true, value: { ...s, assignments: [...s.assignments, ...created], activity } };
+}
+
+/* ---------- resets ---------- */
+
+export function resetAllocations(s: AppState, now = new Date().toISOString()): AppState {
+  return { ...s, assignments: [], activity: log(s, "data_reset", "All allocations were reset.", undefined, now) };
+}
+export function clearRegistrations(s: AppState, now = new Date().toISOString()): AppState {
+  return { ...s, teams: [], assignments: [], activity: log(s, "data_reset", "All registrations (and allocations) were cleared.", undefined, now) };
+}
+export function resetDomains(s: AppState, now = new Date().toISOString()): AppState {
+  return {
+    ...s,
+    assignments: [],
+    domains: makeDefaultDomains(s.config.domainCount, s.config.teamsPerDomain, now),
+    activity: log(s, "data_reset", "Domains restored to defaults (allocations cleared).", undefined, now),
+  };
+}
+export function fullReset(s: AppState, keepIdentity: boolean, now = new Date().toISOString()): AppState {
+  const fresh = createDefaultState(now);
+  const next = keepIdentity ? { ...fresh, config: s.config } : fresh;
+  if (keepIdentity) next.domains = makeDefaultDomains(s.config.domainCount, s.config.teamsPerDomain, now);
+  return { ...next, activity: log(next, "data_reset", "Full application reset.", undefined, now) };
+}
+
+/* ---------- loading / validation ---------- */
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Validates & repairs a parsed state. Throws on unrecoverable shape. */
+export function parseState(raw: unknown): { state: AppState; warnings: string[] } {
+  const warnings: string[] = [];
+  if (!isObj(raw)) throw new Error("Stored data is not an object.");
+  const version = typeof raw.version === "number" ? raw.version : 0;
+  if (version > SCHEMA_VERSION) throw new Error(`Data is from a newer version (v${version}).`);
+  const base = createDefaultState();
+  if (!Array.isArray(raw.teams) || !Array.isArray(raw.domains) || !Array.isArray(raw.assignments))
+    throw new Error("Stored data is missing teams, domains or assignments.");
+
+  const teams: Team[] = [];
+  const seenTeam = new Set<string>();
+  for (const t of raw.teams as unknown[]) {
+    if (!isObj(t) || typeof t.id !== "string" || typeof t.name !== "string" || !Array.isArray(t.members)) {
+      warnings.push("Skipped an invalid team record.");
+      continue;
+    }
+    if (seenTeam.has(t.id)) {
+      warnings.push(`Skipped duplicate team ${t.id}.`);
+      continue;
+    }
+    seenTeam.add(t.id);
+    teams.push(t as unknown as Team);
+  }
+  const domains: Domain[] = [];
+  const seenDom = new Set<string>();
+  for (const d of raw.domains as unknown[]) {
+    if (!isObj(d) || typeof d.id !== "string" || typeof d.name !== "string") {
+      warnings.push("Skipped an invalid domain record.");
+      continue;
+    }
+    if (seenDom.has(d.id)) continue;
+    seenDom.add(d.id);
+    const cap = typeof d.capacity === "number" && d.capacity > 0 ? d.capacity : base.config.teamsPerDomain;
+    domains.push({ ...(d as unknown as Domain), capacity: cap, active: d.active !== false });
+  }
+  const assignments: Assignment[] = [];
+  const confirmedTeams = new Set<string>();
+  const perDomain = new Map<string, number>();
+  for (const a of raw.assignments as unknown[]) {
+    if (!isObj(a) || typeof a.id !== "string" || typeof a.teamId !== "string" || typeof a.domainId !== "string") {
+      warnings.push("Skipped an invalid assignment record.");
+      continue;
+    }
+    const asg = a as unknown as Assignment;
+    if (asg.status === "confirmed") {
+      const dom = domains.find((d) => d.id === asg.domainId);
+      const n = perDomain.get(asg.domainId) ?? 0;
+      if (!seenTeam.has(asg.teamId) || !dom || confirmedTeams.has(asg.teamId) || n >= dom.capacity) {
+        warnings.push(`Assignment for "${asg.teamLabel}" was invalid and has been marked revoked.`);
+        assignments.push({ ...asg, status: "revoked", revokedReason: "Invalid on load" });
+        continue;
+      }
+      confirmedTeams.add(asg.teamId);
+      perDomain.set(asg.domainId, n + 1);
+    }
+    assignments.push(asg);
+  }
+  const state: AppState = {
+    version: SCHEMA_VERSION,
+    config: { ...base.config, ...(isObj(raw.config) ? (raw.config as object) : {}) },
+    settings: { ...base.settings, ...(isObj(raw.settings) ? (raw.settings as object) : {}) },
+    teams,
+    domains: domains.length ? domains : base.domains,
+    assignments,
+    activity: Array.isArray(raw.activity) ? (raw.activity as Activity[]).filter(isObj as (v: unknown) => v is Activity) : [],
+    registrationSequence: Math.max(
+      typeof raw.registrationSequence === "number" ? raw.registrationSequence : 0,
+      teams.length,
+    ),
+  };
+  return { state, warnings };
+}
