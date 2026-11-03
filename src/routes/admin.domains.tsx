@@ -27,9 +27,9 @@ function DomainsPage() {
   const [err, setErr] = useState<string>();
 
   const run = (r: { ok: true; value: typeof app } | { ok: false; error: string }, msg?: string) => {
-    if (!r.ok) return toast.error(r.error);
+    if (!r.ok) { toast.error(r.error); return; }
     const s = commit(r.value);
-    if (!s.ok) return toast.error(s.error);
+    if (!s.ok) { toast.error(s.error); return; }
     if (msg) toast.success(msg);
   };
 

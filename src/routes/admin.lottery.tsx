@@ -81,10 +81,10 @@ function LotteryPage() {
   /* ----- controls ----- */
   function start() {
     const s = getState();
-    if (!lot.domainId) return toast.error("Select a domain first.");
+    if (!lot.domainId) { toast.error("Select a domain first."); return; }
     const size = drawSizeFor(s, lot.domainId);
-    if (size === 0) return toast.error("That domain is already full.");
-    if (eligibleTeams(s).length < size) return toast.error(`Need at least ${size} unassigned team(s) to draw.`);
+    if (size === 0) { toast.error("That domain is already full."); return; }
+    if (eligibleTeams(s).length < size) { toast.error(`Need at least ${size} unassigned team(s) to draw.`); return; }
     stopping.current = false;
     dispatch({ type: "START", drawId: uid("draw") });
     play("start");
