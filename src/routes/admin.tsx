@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Layers, Dices, History, Trophy, Download, Settings, LogOut, ShieldAlert } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
-import { endSession, hasPasscode, hasSession, setPasscode, startSession, verifyPasscode } from "@/lib/auth";
+import { endSession, hasSession, startSession, verifyPasscode } from "@/lib/auth";
 import { getLoadMessages, useAppState, useStoreLoaded } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Field, inputCls } from "@/components/registration/TeamForm";
@@ -35,13 +35,13 @@ const NAV = [
 ] as const;
 
 function AdminLayout() {
-  const [auth, setAuth] = useState<"checking" | "setup" | "login" | "in">("checking");
+  const [auth, setAuth] = useState<"checking" | "login" | "in">("checking");
   useEffect(() => {
-    setAuth(hasSession() ? "in" : hasPasscode() ? "login" : "setup");
+    setAuth(hasSession() ? "in" : "login");
   }, []);
 
   if (auth === "checking") return <div className="min-h-screen bg-maroon" />;
-  if (auth !== "in") return <Gate mode={auth} onDone={() => setAuth("in")} />;
+  if (auth !== "in") return <Gate onDone={() => setAuth("in")} />;
   return <Shell onLogout={() => { endSession(); setAuth("login"); }} />;
 }
 
@@ -101,9 +101,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-function Gate({ mode, onDone }: { mode: "setup" | "login"; onDone: () => void }) {
+function Gate({ onDone }: { onDone: () => void }) {
   const [pass, setPass] = useState("");
-  const [pass2, setPass2] = useState("");
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -112,15 +111,11 @@ function Gate({ mode, onDone }: { mode: "setup" | "login"; onDone: () => void })
     setErr(undefined);
     setBusy(true);
     try {
-      if (mode === "setup") {
-        if (pass.length < 8) return setErr("Use at least 8 characters.");
-        if (pass !== pass2) return setErr("Passcodes do not match.");
-        await setPasscode(pass);
+      if (await verifyPasscode(pass)) {
         startSession();
         onDone();
       } else {
-        if (await verifyPasscode(pass)) { startSession(); onDone(); }
-        else setErr("Incorrect passcode.");
+        setErr("Incorrect passcode.");
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -133,19 +128,14 @@ function Gate({ mode, onDone }: { mode: "setup" | "login"; onDone: () => void })
     <div className="grid min-h-screen place-items-center bg-maroon pattern-jaali px-4 py-10">
       <form onSubmit={submit} className="brut-lg w-full max-w-md bg-cream p-7">
         <img src={EVENT_ASSETS.logo} alt="" className="h-10 w-auto" />
-        <h1 className="font-hero mt-5 text-5xl">{mode === "setup" ? "Set organiser passcode" : "Organiser login"}</h1>
+        <h1 className="font-hero mt-5 text-5xl">Organiser login</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {mode === "setup"
-            ? "No passcode exists in this browser yet. Choose one — it is stored only as a salted hash on this device."
-            : "Enter the organiser passcode for this device."}
+          Enter the organiser passcode to access the admin console.
         </p>
         <div className="mt-6 flex flex-col gap-4">
-          <Field id="pass" label="Passcode"><input id="pass" type="password" autoFocus className={inputCls()} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete={mode === "setup" ? "new-password" : "current-password"} /></Field>
-          {mode === "setup" && (
-            <Field id="pass2" label="Repeat passcode"><input id="pass2" type="password" className={inputCls()} value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" /></Field>
-          )}
+          <Field id="pass" label="Passcode"><input id="pass" type="password" autoFocus className={inputCls()} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="current-password" /></Field>
           {err && <p role="alert" className="text-sm font-bold text-destructive">{err}</p>}
-          <Button type="submit" size="lg" disabled={busy}>{busy ? "Checking…" : mode === "setup" ? "Save & enter" : "Unlock"}</Button>
+          <Button type="submit" size="lg" disabled={busy}>{busy ? "Checking…" : "Unlock"}</Button>
         </div>
         <p className="mt-6 border-t-2 border-dashed border-ink pt-3 text-[11px] text-muted-foreground">
           This is a local browser gate, not server-side security. Anyone with access to this device's browser data could bypass it.

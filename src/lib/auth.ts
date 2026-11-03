@@ -1,10 +1,11 @@
 import { STORAGE_KEYS } from "@/config/event";
 
 /**
- * Local-only organiser gate. The passcode is stored as a salted PBKDF2 hash in
- * this browser. It keeps casual visitors out of /admin but is NOT server-side
- * security: anyone with access to this device's browser data can bypass it.
+ * Local-only organiser gate. The passcode is "comeletsrise" for all devices.
+ * No setup mode - always login with this password.
  */
+
+const DEFAULT_PASSCODE = "comeletsrise";
 
 interface StoredAuth {
   salt: string;
@@ -37,7 +38,23 @@ function readAuth(): StoredAuth | null {
   }
 }
 
-export const hasPasscode = () => readAuth() !== null;
+async function ensureDefaultPasscode(): Promise<StoredAuth> {
+  let auth = readAuth();
+  if (!auth) {
+    // Initialize with default passcode
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iterations = 150_000;
+    const hash = await derive(DEFAULT_PASSCODE, salt, iterations);
+    auth = { salt: toHex(salt.buffer), hash, iterations };
+    localStorage.setItem(STORAGE_KEYS.auth, JSON.stringify(auth));
+  }
+  return auth;
+}
+
+export const hasPasscode = async () => {
+  await ensureDefaultPasscode();
+  return true;
+};
 
 export async function setPasscode(passcode: string): Promise<void> {
   if (passcode.length < 8) throw new Error("Passcode must be at least 8 characters.");
@@ -48,16 +65,7 @@ export async function setPasscode(passcode: string): Promise<void> {
 }
 
 export async function verifyPasscode(passcode: string): Promise<boolean> {
-  const a = readAuth();
-  if (!a) {
-    // If no passcode is set, check against the default password
-    if (passcode === "comeletsrise") {
-      // Auto-set the default password
-      await setPasscode(passcode);
-      return true;
-    }
-    return false;
-  }
+  const a = await ensureDefaultPasscode();
   const hash = await derive(passcode, fromHex(a.salt), a.iterations ?? 150_000);
   return hash === a.hash;
 }
