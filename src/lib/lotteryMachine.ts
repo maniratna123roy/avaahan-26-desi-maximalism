@@ -29,6 +29,8 @@ export type LotteryAction =
   | { type: "REDRAW" }
   | { type: "COMPLETE" }
   | { type: "DISMISS_ERROR" };
+ 
+export type ImmediateLotteryAction = LotteryAction | { type: "ALLOCATED"; result: string[] } | { type: "STOP_FAILED"; error: string };
 
 export const initialLottery: LotteryState = { phase: "idle", domainId: null, result: null, drawId: null, error: null };
 
@@ -48,7 +50,15 @@ const ALLOWED: Record<LotteryAction["type"], LotteryPhase[]> = {
 
 export const canDo = (phase: LotteryPhase, type: LotteryAction["type"]) => ALLOWED[type].includes(phase);
 
-export function lotteryReducer(s: LotteryState, a: LotteryAction): LotteryState {
+export function lotteryReducer(s: LotteryState, a: ImmediateLotteryAction): LotteryState {
+  if (a.type === "ALLOCATED") {
+    if (s.phase !== "animating") return s;
+    return { ...s, phase: "idle", result: a.result, error: null };
+  }
+  if (a.type === "STOP_FAILED") {
+    if (s.phase !== "animating") return s;
+    return { ...s, phase: "error", error: a.error, result: null };
+  }
   if (!canDo(s.phase, a.type)) return s; // invalid transitions are ignored
   switch (a.type) {
     case "SELECT_DOMAIN":

@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { Team } from "@/types";
 
 export const Route = createFileRoute("/admin/teams")({
-  head: () => ({ meta: [{ title: "Teams · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Teams · Avaahan Ideathon" }, { name: "description", content: "Manage registered teams for Avaahan Ideathon." }, { property: "og:title", content: "Teams · Avaahan Ideathon" }, { property: "og:description", content: "Manage registered teams for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: TeamsPage,
 });
 
@@ -150,6 +150,7 @@ function TeamsPage() {
                 if (!s.ok) return { error: s.error };
                 toast.success("Team updated.");
                 setEdit(null);
+                return undefined;
               }}
             />
           )}
@@ -165,7 +166,7 @@ function TeamsPage() {
         description={
           del && asg.get(del.id) ? (
             <>
-              <p><b>This team is assigned to {domName.get(asg.get(del.id)!.domainId)}.</b></p>
+              <p><b>This team is assigned to {domName.get(asg.get(del.id)?.domainId ?? "")}.</b></p>
               <p>Deleting it will revoke that assignment (kept in history as revoked) and free one slot in the domain. You can then draw a replacement team for that domain from the Live Lottery.</p>
               <p>This cannot be undone. Export a backup first if unsure.</p>
             </>
@@ -176,9 +177,9 @@ function TeamsPage() {
         onConfirm={() => {
           if (!del) return;
           const r = deleteTeam(getState(), del.id);
-          if (!r.ok) return toast.error(r.error);
+          if (!r.ok) { toast.error(r.error); return; }
           const s = commit(r.value);
-          if (!s.ok) return toast.error(s.error);
+          if (!s.ok) { toast.error(s.error); return; }
           toast.success("Team deleted.");
           setDel(null);
         }}

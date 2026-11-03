@@ -156,7 +156,7 @@
 /* Display type — hero font only for big statements */
 @utility font-hero {
   font-family: var(--font-display);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   line-height: 0.9;
 }
 
@@ -279,5 +279,26 @@
   100% {
     transform: scale(1) rotate(0);
     opacity: 1;
+  }
+}
+
+/* Keep the festival masthead and registration action in view on short laptops. */
+@media (min-width: 640px) and (max-height: 800px) {
+  .festival-hero > img {
+    max-height: 170px;
+    object-fit: contain;
+  }
+  .festival-title {
+    padding-bottom: 24px;
+  }
+  .festival-title h1 {
+    font-size: 80px;
+    margin-top: 8px;
+  }
+  .festival-title h1 + p {
+    margin-top: 12px;
+  }
+  .festival-title > div {
+    margin-top: 16px;
   }
 }

@@ -1,19 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Maximize, Minimize, Volume2, VolumeX, Play, Square, Check, RotateCcw, FastForward, Projector, X, Trophy } from "lucide-react";
+import { Maximize, Minimize, Volume2, VolumeX, Play, Square, Projector, X, Trophy } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
 import { commit, getState, useAppState } from "@/lib/store";
 import { assignmentByTeam, confirmAssignment, domainStats, drawSizeFor, eligibleTeams, isComplete, progress, sortedTeams } from "@/lib/logic";
 import { initialLottery, lotteryReducer } from "@/lib/lotteryMachine";
 import { secureSample, uid } from "@/lib/random";
 import { sfx } from "@/lib/sound";
-import { Bar, ConfirmDialog, DomainStatusTag, PageHeader } from "@/components/admin/AdminUI";
+import { Bar, DomainStatusTag, PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/lottery")({
-  head: () => ({ meta: [{ title: "Live Lottery · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Live Lottery · Avaahan Ideathon" }, { name: "description", content: "Draw and allocate teams live for Avaahan Ideathon." }, { property: "og:title", content: "Live Lottery · Avaahan Ideathon" }, { property: "og:description", content: "Draw and allocate teams live for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: LotteryPage,
 });
 
@@ -27,7 +27,6 @@ function LotteryPage() {
   const [ptrB, setPtrB] = useState<string | null>(null);
   const [projector, setProjector] = useState(false);
   const [isFs, setIsFs] = useState(false);
-  const [askRedraw, setAskRedraw] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
   const ptrRef = useRef<{ a: string | null; b: string | null }>({ a: null, b: null });
@@ -43,7 +42,8 @@ function LotteryPage() {
   const p = progress(app);
   const current = stats.find((s) => s.domain.id === lot.domainId);
   const drawSize = lot.domainId ? drawSizeFor(app, lot.domainId) : 2;
-  const busy = ["animating", "resolving", "result-pending", "confirming"].includes(lot.phase);
+  const busy = lot.phase === "animating";
+  const stopping = useRef(false);
 
   const clearTimers = () => { timers.current.forEach((t) => clearTimeout(t)); timers.current = []; };
   const setA = (v: string | null) => { ptrRef.current.a = v; setPtrA(v); };
@@ -78,47 +78,14 @@ function LotteryPage() {
     if (drawSize > 1) timers.current.push(window.setTimeout(() => hop("b"), rand(30, 90)));
   }
 
-  function land(result: string[], instant: boolean) {
-    clearTimers();
-    if (instant) {
-      setA(result[0]); setB(result[1] ?? null);
-      dispatch({ type: "LANDED" }); play("reveal");
-      return;
-    }
-    const ids = eligibleTeams(getState()).map((t) => t.id);
-    let landed = 0;
-    const need = result.length;
-    const decel = (which: "a" | "b", target: string, steps: number) => {
-      const delays = Array.from({ length: steps }, (_, i) => 90 + i * i * 9 + rand(0, 40));
-      let acc = 0;
-      delays.forEach((d, i) => {
-        acc += d;
-        timers.current.push(window.setTimeout(() => {
-          if (i === steps - 1) {
-            which === "a" ? setA(target) : setB(target);
-            play("stop");
-            if (++landed === need) timers.current.push(window.setTimeout(() => { dispatch({ type: "LANDED" }); play("reveal"); }, 350));
-          } else {
-            const other = which === "a" ? result[1] : result[0];
-            const pool = ids.filter((x) => x !== other);
-            const v = pool[Math.floor(Math.random() * pool.length)];
-            which === "a" ? setA(v) : setB(v);
-            if (which === "a") play("tick");
-          }
-        }, acc));
-      });
-    };
-    decel("a", result[0], 9);
-    if (result[1]) decel("b", result[1], 12);
-  }
-
   /* ----- controls ----- */
   function start() {
     const s = getState();
-    if (!lot.domainId) return toast.error("Select a domain first.");
+    if (!lot.domainId) { toast.error("Select a domain first."); return; }
     const size = drawSizeFor(s, lot.domainId);
-    if (size === 0) return toast.error("That domain is already full.");
-    if (eligibleTeams(s).length < size) return toast.error(`Need at least ${size} unassigned team(s) to draw.`);
+    if (size === 0) { toast.error("That domain is already full."); return; }
+    if (eligibleTeams(s).length < size) { toast.error(`Need at least ${size} unassigned team(s) to draw.`); return; }
+    stopping.current = false;
     dispatch({ type: "START", drawId: uid("draw") });
     play("start");
     if (reducedMotion()) {
@@ -128,34 +95,25 @@ function LotteryPage() {
   }
 
   function stop() {
+    if (lot.phase !== "animating" || !lot.domainId || !lot.drawId || stopping.current) return;
+    stopping.current = true;
+    clearTimers();
     const s = getState();
-    // The real, fair result — computed now, independent of where pointers are.
+    const size = drawSizeFor(s, lot.domainId);
     const pool = eligibleTeams(s).map((t) => t.id);
-    const size = Math.min(drawSizeFor(s, lot.domainId!), pool.length);
+    if (!size || pool.length < size) {
+      dispatch({ type: "STOP_FAILED", error: "The available teams or domain changed. Select the domain again." });
+      return;
+    }
     const result = secureSample(pool, size);
-    dispatch({ type: "STOP", result });
-    land(result, reducedMotion());
-  }
-
-  function skip() { if (lot.result) land(lot.result, true); }
-
-  function confirm() {
-    if (!lot.result || !lot.domainId || !lot.drawId) return;
-    dispatch({ type: "CONFIRM" });
-    const r = confirmAssignment(getState(), lot.domainId, lot.result, lot.drawId);
-    if (!r.ok) return dispatch({ type: "CONFIRM_FAILED", error: r.error });
+    const r = confirmAssignment(s, lot.domainId, result, lot.drawId);
+    if (!r.ok) { dispatch({ type: "STOP_FAILED", error: r.error }); return; }
     const saved = commit(r.value);
-    if (!saved.ok) return dispatch({ type: "CONFIRM_FAILED", error: saved.error });
-    play("confirm");
-    toast.success(`Assignment confirmed for ${current?.domain.name}.`);
-    dispatch({ type: "CONFIRMED" });
+    if (!saved.ok) { dispatch({ type: "STOP_FAILED", error: saved.error }); return; }
     setA(null); setB(null);
-  }
-
-  function redraw() {
-    clearTimers(); setA(null); setB(null);
-    dispatch({ type: "REDRAW" });
-    setAskRedraw(false);
+    dispatch({ type: "ALLOCATED", result });
+    play("reveal");
+    toast.success(`${result.length} teams allocated to ${current?.domain.name}.`);
   }
 
   async function toggleFs() {
@@ -171,7 +129,7 @@ function LotteryPage() {
 
   const resultTeams = (lot.result ?? []).map((id) => app.teams.find((t) => t.id === id)).filter(Boolean) as typeof teams;
   const statusText: Record<string, string> = {
-    idle: "Select a domain to begin",
+    idle: lot.result ? "Allocated · select the next domain" : "Select a domain to begin",
     "domain-selected": "Ready — press START SELECTION",
     animating: "Selecting… press STOP",
     resolving: "Locking in…",
@@ -188,20 +146,20 @@ function LotteryPage() {
         const disabled = st.remaining === 0 || busy || lot.phase === "completed";
         const selected = st.domain.id === lot.domainId;
         return (
-          <button key={st.domain.id} type="button" disabled={disabled}
+          <Button variant="outline" key={st.domain.id} type="button" disabled={disabled}
             onClick={() => dispatch({ type: "SELECT_DOMAIN", domainId: st.domain.id })}
             aria-pressed={selected}
-            className={cn("brut-sm press flex shrink-0 flex-col items-start gap-1 p-3 text-left disabled:cursor-not-allowed",
+            className={cn("brut-sm h-auto whitespace-normal normal-case flex shrink-0 flex-col items-start gap-1 p-3 text-left disabled:cursor-not-allowed",
               projector && "w-48",
               selected ? "bg-haldi text-ink" : "bg-card text-ink",
-              st.remaining === 0 && "opacity-50 [&]:hover:transform-none")}>
+              st.remaining === 0 && "grayscale bg-muted text-muted-foreground opacity-60 [&]:hover:transform-none")}>
             <span className="flex w-full items-center justify-between">
               <span className="font-mono text-xs font-bold">{String(i + 1).padStart(2, "0")}</span>
               <DomainStatusTag status={st.status} />
             </span>
             <span className="line-clamp-2 font-extrabold leading-tight">{st.domain.name}</span>
             <span className="text-[11px] font-bold uppercase text-muted-foreground">{st.assigned.length}/{st.domain.capacity} · {st.remaining} left</span>
-          </button>
+          </Button>
         );
       })}
     </section>
@@ -215,24 +173,24 @@ function LotteryPage() {
         const isB = ptrB === t.id;
         const pending = lot.phase === "result-pending" || lot.phase === "confirming";
         const selected = pending && lot.result?.includes(t.id);
-        const dim = !!a || (pending && !selected);
+        const dim = !!a;
         return (
           <div key={t.id} role="listitem"
             className={cn(
-              "relative flex min-h-[84px] flex-col justify-between border-[3px] border-ink p-2.5 transition-[transform,background-color,box-shadow] duration-100 will-change-transform sm:min-h-[96px]",
+              "relative flex min-h-[100px] flex-col justify-between border-[3px] border-ink p-2.5 transition-[transform,background-color,box-shadow] duration-100 will-change-transform sm:min-h-[96px]",
               a ? "bg-muted text-muted-foreground" : "bg-cream text-ink shadow-hard-sm",
               isA && !a && "z-10 scale-[1.06] bg-pointer-a text-cream shadow-[0_0_0_4px_var(--pointer-a),6px_6px_0_4px_var(--ink)]",
               isB && !a && "z-10 scale-[1.06] bg-pointer-b text-cream shadow-[0_0_0_4px_var(--pointer-b),6px_6px_0_4px_var(--ink)]",
               selected && "scale-[1.1]",
-              dim && !isA && !isB && "opacity-45",
+              dim && "grayscale opacity-60",
             )}>
             {(isA || isB) && !a && (
               <span className="absolute -right-2 -top-3 border-2 border-ink bg-haldi px-1.5 font-mono text-xs font-bold text-ink">{isA ? "A" : "B"}</span>
             )}
             <p className={cn("line-clamp-2 break-words font-extrabold leading-tight", projector ? "text-lg xl:text-xl" : "text-sm sm:text-base")}>{t.name}</p>
-            <p className="mt-1 flex items-center justify-between gap-1 font-mono text-[10px] sm:text-[11px]">
+            <p className="mt-1 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] sm:text-[11px]">
               <span className="truncate">{t.registrationId}</span>
-              {a && <span className="shrink-0 border border-ink bg-card px-1 font-sans font-bold uppercase text-ink">✓ {domName.get(a.domainId)}</span>}
+              {a && <span className="max-w-full break-words border border-ink bg-card px-1 font-sans font-bold uppercase text-ink">✓ {domName.get(a.domainId)}</span>}
             </p>
           </div>
         );
@@ -245,13 +203,6 @@ function LotteryPage() {
     <div className="flex flex-wrap items-center gap-3">
       {lot.phase === "animating" ? (
         <Button size="xl" variant="ink" onClick={stop} className="min-w-56"><Square className="!size-6" /> STOP</Button>
-      ) : lot.phase === "resolving" ? (
-        <Button size="xl" variant="outline" onClick={skip}><FastForward className="!size-6" /> Skip animation</Button>
-      ) : lot.phase === "result-pending" || lot.phase === "confirming" ? (
-        <>
-          <Button size="xl" variant="teal" onClick={confirm} disabled={lot.phase === "confirming"}><Check className="!size-6" /> CONFIRM ASSIGNMENT</Button>
-          <Button size="xl" variant="outline" onClick={() => (document.fullscreenElement ? redraw() : setAskRedraw(true))} disabled={lot.phase === "confirming"}><RotateCcw className="!size-6" /> REDRAW</Button>
-        </>
       ) : (
         <Button size="xl" onClick={start} disabled={lot.phase !== "domain-selected" || eligible.length < drawSize} className="min-w-56">
           <Play className="!size-6" /> START SELECTION
@@ -267,18 +218,18 @@ function LotteryPage() {
     </div>
   );
 
-  const reveal = (lot.phase === "result-pending" || lot.phase === "confirming") && current && (
+  const reveal = lot.result && current && (
     <div className="pop-in brut-lg relative overflow-hidden bg-ink p-5 text-cream" aria-live="assertive">
       <div className="band-chevron absolute inset-x-0 top-0 h-2" />
       <p className="mt-1 text-xs font-bold uppercase tracking-[0.25em] text-haldi">
-        Slot {current.assigned.length + 1}{resultTeams.length > 1 ? `–${current.assigned.length + 2}` : ""} of {current.domain.capacity} · {current.domain.name}
+        Allocated · {current.domain.name}
       </p>
       <div className={cn("mt-3 grid gap-4", resultTeams.length > 1 && "md:grid-cols-[1fr_auto_1fr] md:items-center")}>
         {resultTeams.map((t, i) => (
           <div key={t.id} className={cn("contents")}>
             {i === 1 && <span className="font-hero hidden text-5xl text-haldi md:block">&</span>}
             <div className={cn("border-[3px] border-cream p-4", i === 0 ? "bg-pointer-a" : "bg-pointer-b")}>
-              <p className="font-mono text-xs">Pointer {i === 0 ? "A" : "B"} · {t.registrationId}</p>
+              <p className="font-mono text-xs">{t.registrationId}</p>
               <p className="font-hero break-words text-5xl leading-none md:text-6xl">{t.name}</p>
             </div>
           </div>
@@ -304,7 +255,7 @@ function LotteryPage() {
           {lot.phase === "completed" ? "All domains allocated!" : current ? current.domain.name : "No domain selected"}
         </h2>
         {current?.domain.description && <p className="text-sm opacity-90">{current.domain.description}</p>}
-        {current && <p className="text-xs font-bold uppercase">{current.assigned.length}/{current.domain.capacity} filled · drawing {drawSize} team{drawSize > 1 ? "s" : ""}</p>}
+        {current && <p className="text-xs font-bold uppercase">{current.assigned.length}/{current.domain.capacity} filled{current.remaining > 0 ? ` · drawing ${drawSize} team${drawSize > 1 ? "s" : ""}` : " · allocated"}</p>}
       </div>
 
       {projector && domainPicker}
@@ -312,7 +263,7 @@ function LotteryPage() {
       {lot.phase === "error" && (
         <div role="alert" className="brut-sm flex flex-wrap items-center gap-3 bg-destructive p-4 text-destructive-foreground">
           <p className="font-bold">{lot.error}</p>
-          <Button size="sm" variant="outline" className="ml-auto" onClick={() => { redraw(); }}>Discard & redraw</Button>
+          <Button size="sm" variant="outline" className="ml-auto" onClick={() => { setA(null); setB(null); dispatch({ type: "DISMISS_ERROR" }); }}>Try again</Button>
         </div>
       )}
 
@@ -322,6 +273,7 @@ function LotteryPage() {
           <p className="font-hero text-6xl text-haldi">Allocation complete</p>
           <p className="font-mono">{p.completedDomains} domains · {p.confirmed} assignments</p>
           <Button asChild variant="secondary" size="lg" onClick={() => setProjector(false)}><Link to="/admin/results">View final results</Link></Button>
+          {board}
         </div>
       ) : (
         <>
@@ -343,7 +295,7 @@ function LotteryPage() {
             <Bar value={p.confirmed} max={p.requiredSlots} />
           </div>
           {lot.phase !== "completed" && <h2 className="mb-3 text-sm font-bold uppercase tracking-widest">1 · Pick a domain {busy && <span className="text-muted-foreground">(locked during draw)</span>}</h2>}
-          {lot.phase !== "completed" && <div className="mb-8">{domainPicker}</div>}
+          <div className="mb-8">{domainPicker}</div>
           {p.totalTeams !== p.requiredSlots && (
             <p className="brut-sm mb-6 bg-haldi px-4 py-2 text-sm font-semibold">
               Heads up: {p.totalTeams} teams vs {p.requiredSlots} domain slots. The allocation can only complete when these match.
@@ -352,10 +304,6 @@ function LotteryPage() {
         </>
       )}
       {stage}
-      <ConfirmDialog open={askRedraw} onOpenChange={setAskRedraw} destructive={false}
-        title="Redraw this domain?" confirmLabel="Redraw"
-        description={<p>The revealed teams will be discarded. Nothing is saved and both teams go back into the pool.</p>}
-        onConfirm={redraw} />
     </div>
   );
 }

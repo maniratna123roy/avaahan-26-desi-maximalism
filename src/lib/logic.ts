@@ -329,6 +329,8 @@ export function confirmAssignment(
   if (new Set(teamIds).size !== teamIds.length) return { ok: false, error: "The selected teams must be different." };
   if (teamIds.length > stat.remaining)
     return { ok: false, error: `${stat.domain.name} only has ${stat.remaining} slot(s) left.` };
+  if (teamIds.length !== drawSizeFor(s, domainId))
+    return { ok: false, error: "Select two teams for this domain (or fill its remaining slot)." };
   if (s.assignments.some((a) => a.drawId === drawId)) return { ok: false, error: "This draw has already been confirmed." };
   const assigned = assignmentByTeam(s);
   const teams = teamIds.map((id) => s.teams.find((t) => t.id === id));
@@ -443,7 +445,7 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
     teams,
     domains: domains.length ? domains : base.domains,
     assignments,
-    activity: Array.isArray(raw.activity) ? (raw.activity as Activity[]).filter(isObj as (v: unknown) => v is Activity) : [],
+    activity: Array.isArray(raw.activity) ? raw.activity.filter((v): v is Activity => isObj(v) && typeof v.id === "string" && typeof v.type === "string" && typeof v.timestamp === "string" && typeof v.description === "string") : [],
     registrationSequence: Math.max(
       typeof raw.registrationSequence === "number" ? raw.registrationSequence : 0,
       teams.length,
