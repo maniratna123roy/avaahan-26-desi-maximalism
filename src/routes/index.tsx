@@ -59,51 +59,24 @@ function PublicPage() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative bg-maroon pattern-jaali text-cream">
+      {/* Official Avaahan artwork, full-width festival masthead */}
+      <section className="festival-hero relative overflow-hidden bg-maroon text-cream">
         <div className="band-chevron h-3 border-b-[3px] border-ink" />
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-10 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:pt-16">
-          <div className="relative">
-            <p className="sticker inline-block bg-haldi px-3 py-1 text-xs font-bold uppercase tracking-widest text-ink">
-              {config.parentEventName} presents
-            </p>
-            <h1 className="font-hero mt-5 text-[clamp(4.5rem,15vw,10rem)] text-haldi [text-shadow:6px_6px_0_var(--ink)]">
-              {config.eventName}
-            </h1>
-            {config.tagline && <p className="font-hero mt-2 text-3xl text-pink [text-shadow:3px_3px_0_var(--ink)]">{config.tagline}</p>}
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-cream/90">{config.description}</p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Button size="xl" variant="secondary" onClick={scrollToForm} disabled={loaded && status !== "open"}>
-                {status === "open" || !loaded ? "Register your team" : status === "full" ? "Registrations full" : "Registration closed"}
-              </Button>
-              <CapacityBadge count={app.teams.length} cap={config.registrationCapacity} loaded={loaded} />
-            </div>
-            {(config.eventDates || config.venue) && (
-              <dl className="mt-8 flex flex-wrap gap-6 text-sm">
-                {config.eventDates && (<div><dt className="text-xs uppercase tracking-widest text-haldi">When</dt><dd className="font-bold">{config.eventDates}</dd></div>)}
-                {config.venue && (<div><dt className="text-xs uppercase tracking-widest text-haldi">Where</dt><dd className="font-bold">{config.venue}</dd></div>)}
-              </dl>
-            )}
+        <img src={EVENT_ASSETS.banner} alt={`${config.parentEventName} official artwork`} className="block aspect-[4/1] w-full object-cover" />
+        <div className="festival-title relative mx-auto max-w-5xl px-4 pb-8 text-center">
+          <p className="font-deco text-lg text-haldi">{config.parentEventName} presents · Phoenix, NSEC</p>
+          <h1 className="font-hero mt-3 break-words text-7xl text-haldi [text-shadow:5px_5px_0_var(--ink)] sm:text-8xl lg:text-9xl">{config.eventName}</h1>
+          {config.tagline && <p className="font-deco mt-3 text-2xl text-cream">{config.tagline}</p>}
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-cream/90">{config.description}</p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+            <Button size="lg" variant="secondary" onClick={scrollToForm} disabled={loaded && status !== "open"}>
+              <Ticket /> {status === "open" || !loaded ? "Register your team" : status === "full" ? "Registrations full" : "Registration closed"}
+            </Button>
+            <p className="font-mono text-sm text-cream">{loaded ? app.teams.length : "—"} / {config.registrationCapacity} teams · {config.minTeamSize}–{config.maxTeamSize} members</p>
           </div>
-
-          <div className="relative">
-            <div className="absolute -inset-6 -z-0 hidden spin-slow rounded-full border-[3px] border-dashed border-haldi/40 lg:block" aria-hidden />
-            <figure className="relative rotate-2 border-4 border-ink bg-haldi p-2 shadow-hard-lg">
-              <img src={EVENT_ASSETS.banner} alt={`${config.parentEventName} banner`} className="aspect-[4/1] w-full border-2 border-ink object-cover" />
-              <figcaption className="flex items-center justify-between px-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-ink">
-                <span>Phoenix · NSEC</span>
-                <span className="font-deco text-sm normal-case tracking-normal">आवाहन</span>
-              </figcaption>
-            </figure>
-            <div className="sticker absolute -bottom-8 -left-3 rotate-[-8deg] bg-pink px-4 py-2 text-cream">
-              <p className="font-hero text-2xl">2–4 per team</p>
-            </div>
-            <div className="sticker absolute -right-2 -top-6 rotate-[7deg] bg-teal px-4 py-2 text-cream">
-              <p className="font-hero text-2xl">Live lottery!</p>
-            </div>
-          </div>
+          {(config.eventDates || config.venue) && <p className="mt-4 text-sm font-bold">{[config.eventDates, config.venue].filter(Boolean).join(" · ")}</p>}
         </div>
-        <Marquee items={[config.eventName, config.parentEventName, "Phoenix · NSEC", "Ideas only", "Register now"]} />
+        <Marquee items={[config.eventName, config.parentEventName, "Phoenix · NSEC", "Ideas only", "Live lottery"]} />
       </section>
 
       {/* Intro + How it works */}
