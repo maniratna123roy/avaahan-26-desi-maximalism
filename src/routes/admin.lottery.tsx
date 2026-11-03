@@ -255,7 +255,7 @@ function LotteryPage() {
           {lot.phase === "completed" ? "All domains allocated!" : current ? current.domain.name : "No domain selected"}
         </h2>
         {current?.domain.description && <p className="text-sm opacity-90">{current.domain.description}</p>}
-        {current && <p className="text-xs font-bold uppercase">{current.assigned.length}/{current.domain.capacity} filled · drawing {drawSize} team{drawSize > 1 ? "s" : ""}</p>}
+        {current && <p className="text-xs font-bold uppercase">{current.assigned.length}/{current.domain.capacity} filled{current.remaining > 0 ? ` · drawing ${drawSize} team${drawSize > 1 ? "s" : ""}` : " · allocated"}</p>}
       </div>
 
       {projector && domainPicker}
