@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowUp, ArrowDown, Pencil, Plus, Archive, ArchiveRestore } from "lucide-react";
+import { Pencil, Plus, Archive, ArchiveRestore } from "lucide-react";
 import { commit, getState, useAppState } from "@/lib/store";
-import { addDomain, domainStats, moveDomain, setDomainActive, updateDomain } from "@/lib/logic";
+import { addDomain, domainStats, setDomainActive, updateDomain } from "@/lib/logic";
 import { DomainStatusTag, PageHeader } from "@/components/admin/AdminUI";
 import { Field, inputCls } from "@/components/registration/TeamForm";
 import { Button } from "@/components/ui/button";
@@ -38,12 +38,9 @@ function DomainsPage() {
       <PageHeader kicker={`${stats.filter((s) => s.domain.active).length} active · ${app.config.teamsPerDomain} teams each`} title="Domains">
         <Button variant="secondary" onClick={() => run({ ok: true, value: addDomain(getState()) }, "Domain added.")}><Plus /> Add domain</Button>
       </PageHeader>
-      <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        Replace the temporary labels with your real domain names. IDs stay stable, so renaming after a draw keeps history intact. Domains with confirmed teams cannot be archived.
-      </p>
       <ol className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {stats.map((st, i) => (
-          <li key={st.domain.id} className={cn("brut flex flex-col bg-card", !st.domain.active && "opacity-60")}>
+          <li key={st.domain.id} className={cn("brut flex flex-col bg-card", (!st.domain.active || st.status === "complete") && "grayscale opacity-60")}>
             <div className={cn("flex items-center justify-between border-b-[3px] border-ink px-4 py-2", TONES[i % TONES.length])}>
               <span className="font-hero text-4xl">{String(i + 1).padStart(2, "0")}</span>
               <DomainStatusTag status={st.status} />
@@ -57,8 +54,6 @@ function DomainsPage() {
               {st.assigned.length > 0 && <p className="text-xs">{st.assigned.map((a) => a.teamLabel).join(" · ")}</p>}
             </div>
             <div className="flex gap-1 border-t-2 border-ink p-2">
-              <Button size="icon" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => run({ ok: true, value: moveDomain(getState(), st.domain.id, -1) })}><ArrowUp /></Button>
-              <Button size="icon" variant="ghost" aria-label="Move down" disabled={i === stats.length - 1} onClick={() => run({ ok: true, value: moveDomain(getState(), st.domain.id, 1) })}><ArrowDown /></Button>
               <Button size="sm" variant="outline" className="ml-auto" onClick={() => { setEdit(st.domain); setName(st.domain.name); setDesc(st.domain.description); setErr(undefined); }}><Pencil /> Edit</Button>
               <Button size="sm" variant="outline" disabled={st.domain.active && st.assigned.length > 0}
                 title={st.assigned.length ? "Has confirmed teams" : undefined}

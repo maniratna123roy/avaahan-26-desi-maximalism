@@ -67,6 +67,15 @@ describe("registration rules", () => {
 });
 
 describe("allocation rules", () => {
+  it("assigns exactly two teams together and removes both from the next pool", () => {
+    const s = withTeams(4);
+    expect(confirmAssignment(s, s.domains[0].id, [s.teams[0].id], "single").ok).toBe(false);
+    const r = confirmAssignment(s, s.domains[0].id, [s.teams[0].id, s.teams[1].id], "pair");
+    if (!r.ok) throw new Error(r.error);
+    expect(domainStats(r.value)[0]).toMatchObject({ remaining: 0, status: "complete" });
+    expect(domainStats(r.value)[0].assigned).toHaveLength(2);
+    expect(eligibleTeams(r.value).map(t => t.id)).toEqual([s.teams[2].id, s.teams[3].id]);
+  });
   it("never puts a third team into a domain", () => {
     let s = withTeams(20);
     const d = s.domains[0].id;
@@ -126,6 +135,14 @@ describe("fair random selection", () => {
 });
 
 describe("lottery state machine", () => {
+  it("Stop allocation releases the next domain without requiring confirmation", () => {
+    let s = lotteryReducer(initialLottery, { type: "SELECT_DOMAIN", domainId: "d1" });
+    s = lotteryReducer(s, { type: "START", drawId: "draw" });
+    s = lotteryReducer(s, { type: "ALLOCATED", result: ["a", "b"] });
+    expect(s).toMatchObject({ phase: "idle", domainId: "d1", result: ["a", "b"] });
+    s = lotteryReducer(s, { type: "SELECT_DOMAIN", domainId: "d2" });
+    expect(s).toMatchObject({ phase: "domain-selected", domainId: "d2", result: null });
+  });
   it("ignores STOP before START and confirm before result", () => {
     let s = lotteryReducer(initialLottery, { type: "STOP", result: ["a"] });
     expect(s.phase).toBe("idle");

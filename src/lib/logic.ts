@@ -329,6 +329,8 @@ export function confirmAssignment(
   if (new Set(teamIds).size !== teamIds.length) return { ok: false, error: "The selected teams must be different." };
   if (teamIds.length > stat.remaining)
     return { ok: false, error: `${stat.domain.name} only has ${stat.remaining} slot(s) left.` };
+  if (teamIds.length !== drawSizeFor(s, domainId))
+    return { ok: false, error: "Select two teams for this domain (or fill its remaining slot)." };
   if (s.assignments.some((a) => a.drawId === drawId)) return { ok: false, error: "This draw has already been confirmed." };
   const assigned = assignmentByTeam(s);
   const teams = teamIds.map((id) => s.teams.find((t) => t.id === id));
