@@ -49,7 +49,15 @@ export async function setPasscode(passcode: string): Promise<void> {
 
 export async function verifyPasscode(passcode: string): Promise<boolean> {
   const a = readAuth();
-  if (!a) return false;
+  if (!a) {
+    // If no passcode is set, check against the default password
+    if (passcode === "comeletsrise") {
+      // Auto-set the default password
+      await setPasscode(passcode);
+      return true;
+    }
+    return false;
+  }
   const hash = await derive(passcode, fromHex(a.salt), a.iterations ?? 150_000);
   return hash === a.hash;
 }

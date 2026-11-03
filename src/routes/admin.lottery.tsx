@@ -208,6 +208,13 @@ function LotteryPage() {
           <Play className="!size-6" /> START SELECTION
         </Button>
       )}
+      
+      {(lot.phase === "idle" || lot.phase === "result-pending") && lot.result && current?.remaining > 0 && (
+        <Button size="xl" variant="secondary" onClick={() => dispatch({ type: "CLEAR_DOMAIN" })} className="min-w-56">
+          Next Domain →
+        </Button>
+      )}
+      
       <div className="ml-auto flex gap-2">
         <Button variant="outline" size="icon" onClick={toggleSound} aria-label={sound ? "Mute sound" : "Unmute sound"}>{sound ? <Volume2 /> : <VolumeX />}</Button>
         {projector && <Button variant="outline" size="icon" onClick={toggleFs} aria-label={isFs ? "Exit full screen" : "Full screen"}>{isFs ? <Minimize /> : <Maximize />}</Button>}
@@ -258,7 +265,16 @@ function LotteryPage() {
         {current && <p className="text-xs font-bold uppercase">{current.assigned.length}/{current.domain.capacity} filled{current.remaining > 0 ? ` · drawing ${drawSize} team${drawSize > 1 ? "s" : ""}` : " · allocated"}</p>}
       </div>
 
-      {projector && domainPicker}
+      {projector && (
+        <div className="flex flex-col gap-3">
+          <div>{domainPicker}</div>
+          {(lot.phase === "idle" || lot.phase === "result-pending") && lot.result && current?.remaining > 0 && (
+            <Button size="lg" variant="secondary" onClick={() => dispatch({ type: "CLEAR_DOMAIN" })} className="w-full text-lg font-bold">
+              Next Domain →
+            </Button>
+          )}
+        </div>
+      )}
 
       {lot.phase === "error" && (
         <div role="alert" className="brut-sm flex flex-wrap items-center gap-3 bg-destructive p-4 text-destructive-foreground">
