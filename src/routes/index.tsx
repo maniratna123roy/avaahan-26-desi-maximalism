@@ -134,6 +134,7 @@ function PublicPage() {
                   if (!saved.ok) return { error: saved.error };
                   setDone(res.team);
                   document.getElementById("register")?.scrollIntoView({ behavior: "smooth" });
+                  return undefined;
                 }}
               />
             )}

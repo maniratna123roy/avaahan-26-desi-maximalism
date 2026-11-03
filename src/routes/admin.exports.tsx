@@ -9,7 +9,7 @@ import { Notice, PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin/exports")({
-  head: () => ({ meta: [{ title: "Exports · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Exports · Avaahan Ideathon" }, { name: "description", content: "Download registration and allocation records for Avaahan Ideathon." }, { property: "og:title", content: "Exports · Avaahan Ideathon" }, { property: "og:description", content: "Download registration and allocation records for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ExportsPage,
 });
 

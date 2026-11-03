@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { AppState, EventConfig } from "@/types";
 
 export const Route = createFileRoute("/admin/settings")({
-  head: () => ({ meta: [{ title: "Settings · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Settings · Avaahan Ideathon" }, { name: "description", content: "Event settings and backups for Avaahan Ideathon." }, { property: "og:title", content: "Settings · Avaahan Ideathon" }, { property: "og:description", content: "Event settings and backups for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SettingsPage,
 });
 
@@ -43,10 +43,10 @@ function SettingsPage() {
   const saveConfig = (e: React.FormEvent) => {
     e.preventDefault();
     const s = getState();
-    if (!cfg.eventName.trim()) return toast.error("Ideathon name is required.");
-    if (!/^[A-Z0-9-]{2,16}$/i.test(cfg.registrationIdPrefix)) return toast.error("ID prefix: 2–16 letters, digits or hyphens.");
-    if (cfg.registrationCapacity < s.teams.length) return toast.error(`Capacity cannot be below the ${s.teams.length} teams already registered.`);
-    if (cfg.minTeamSize < 1 || cfg.maxTeamSize < cfg.minTeamSize) return toast.error("Check team size limits.");
+    if (!cfg.eventName.trim()) { toast.error("Ideathon name is required."); return; }
+    if (!/^[A-Z0-9-]{2,16}$/i.test(cfg.registrationIdPrefix)) { toast.error("ID prefix: 2–16 letters, digits or hyphens."); return; }
+    if (cfg.registrationCapacity < s.teams.length) { toast.error(`Capacity cannot be below the ${s.teams.length} teams already registered.`); return; }
+    if (cfg.minTeamSize < 1 || cfg.maxTeamSize < cfg.minTeamSize) { toast.error("Check team size limits."); return; }
     const r = commit({ ...s, config: { ...cfg, eventName: cfg.eventName.trim() }, activity: [{ id: crypto.randomUUID(), type: "settings_updated", timestamp: new Date().toISOString(), description: "Event settings updated." }, ...s.activity] });
     r.ok ? toast.success("Settings saved.") : toast.error(r.error);
   };
@@ -113,7 +113,7 @@ function SettingsPage() {
         <h2 className="font-hero mb-4 text-4xl">Organiser passcode</h2>
         <form className="brut grid gap-4 bg-card p-5 md:grid-cols-3 md:items-end" onSubmit={async (e) => {
           e.preventDefault();
-          if (!(await verifyPasscode(oldPass))) return toast.error("Current passcode is incorrect.");
+          if (!(await verifyPasscode(oldPass))) { toast.error("Current passcode is incorrect."); return; }
           try { await setPasscode(newPass); setOldPass(""); setNewPass(""); toast.success("Passcode changed."); } catch (err) { toast.error((err as Error).message); }
         }}>
           <Field id="op" label="Current passcode"><input id="op" type="password" className={inputCls()} value={oldPass} onChange={(e) => setOldPass(e.target.value)} autoComplete="current-password" /></Field>

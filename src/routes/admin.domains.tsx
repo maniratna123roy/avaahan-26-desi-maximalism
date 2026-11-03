@@ -12,7 +12,7 @@ import type { Domain } from "@/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/domains")({
-  head: () => ({ meta: [{ title: "Domains · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Domains · Avaahan Ideathon" }, { name: "description", content: "Manage the two-team domains for Avaahan Ideathon." }, { property: "og:title", content: "Domains · Avaahan Ideathon" }, { property: "og:description", content: "Manage the two-team domains for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: DomainsPage,
 });
 

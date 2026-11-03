@@ -9,8 +9,8 @@ const input = (i: number) => ({
   teamName: `Team ${i}`,
   leaderPhone: "9876543210",
   members: [
-    { name: `Lead ${i}`, email: `lead${i}@x.in` },
-    { name: `Mem ${i}`, email: `mem${i}@x.in` },
+    { name: `Lead ${String.fromCharCode(65 + i)}`, email: `lead${i}@x.in` },
+    { name: `Member ${String.fromCharCode(65 + i)}`, email: `mem${i}@x.in` },
   ],
 });
 
@@ -35,7 +35,7 @@ describe("registration rules", () => {
     expect(r.ok).toBe(false);
   });
   it("rejects more than four members", () => {
-    const members = [1, 2, 3, 4, 5].map((k) => ({ name: `P ${k}`, email: `p${k}@x.in` }));
+    const members = [1, 2, 3, 4, 5].map((k) => ({ name: `Person ${String.fromCharCode(65 + k)}`, email: `p${k}@x.in` }));
     expect(registerTeam(createDefaultState(), { ...input(1), members }).ok).toBe(false);
   });
   it("rejects a reused email across teams, case-insensitively", () => {

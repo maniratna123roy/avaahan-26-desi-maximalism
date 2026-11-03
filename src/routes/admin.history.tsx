@@ -7,7 +7,7 @@ import { inputCls } from "@/components/registration/TeamForm";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin/history")({
-  head: () => ({ meta: [{ title: "Assignment History · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Assignment History · Avaahan Ideathon" }, { name: "description", content: "Saved team allocation history for Avaahan Ideathon." }, { property: "og:title", content: "Assignment History · Avaahan Ideathon" }, { property: "og:description", content: "Saved team allocation history for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: HistoryPage,
 });
 

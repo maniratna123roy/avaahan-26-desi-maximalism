@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/results")({
-  head: () => ({ meta: [{ title: "Final Results · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Final Results · Avaahan Ideathon" }, { name: "description", content: "Domain allocations and final team results for Avaahan Ideathon." }, { property: "og:title", content: "Final Results · Avaahan Ideathon" }, { property: "og:description", content: "Domain allocations and final team results for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ResultsPage,
 });
 

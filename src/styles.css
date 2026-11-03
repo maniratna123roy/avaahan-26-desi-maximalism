@@ -156,7 +156,7 @@
 /* Display type — hero font only for big statements */
 @utility font-hero {
   font-family: var(--font-display);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   line-height: 0.9;
 }
 

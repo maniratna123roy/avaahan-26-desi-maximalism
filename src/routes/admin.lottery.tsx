@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/lottery")({
-  head: () => ({ meta: [{ title: "Live Lottery · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Live Lottery · Avaahan Ideathon" }, { name: "description", content: "Draw and allocate teams live for Avaahan Ideathon." }, { property: "og:title", content: "Live Lottery · Avaahan Ideathon" }, { property: "og:description", content: "Draw and allocate teams live for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: LotteryPage,
 });
 

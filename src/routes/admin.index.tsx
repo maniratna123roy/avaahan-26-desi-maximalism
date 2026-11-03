@@ -5,7 +5,7 @@ import { Bar, PageHeader, Stat, fmt } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin/")({
-  head: () => ({ meta: [{ title: "Overview · Organiser Console" }] }),
+  head: () => ({ meta: [{ title: "Overview · Avaahan Ideathon" }, { name: "description", content: "Registration and domain allocation summary for Avaahan Ideathon." }, { property: "og:title", content: "Overview · Avaahan Ideathon" }, { property: "og:description", content: "Registration and domain allocation summary for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Overview,
 });
 
