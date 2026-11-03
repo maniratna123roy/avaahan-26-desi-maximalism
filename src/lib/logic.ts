@@ -171,7 +171,7 @@ export function registerTeam(
     registrationId: `${s.config.registrationIdPrefix}-${String(seq).padStart(4, "0")}`,
     name: clean.teamName,
     leaderPhone: clean.leaderPhone,
-    members: clean.members.map((m, i) => ({ id: uid("mem"), name: m.name, email: m.email, isLeader: i === 0 })),
+    members: clean.members.map((m, i) => ({ id: uid("mem"), name: m.name, email: m.email, academicYear: m.academicYear, branch: m.branch, isLeader: i === 0 })),
     createdAt: now,
     updatedAt: now,
   };
@@ -202,6 +202,8 @@ export function editTeam(
       id: existing.members[i]?.id ?? uid("mem"),
       name: m.name,
       email: m.email,
+      academicYear: m.academicYear,
+      branch: m.branch,
       isLeader: i === 0,
     })),
     updatedAt: now,
@@ -452,6 +454,9 @@ export function populateMockData(s: AppState, now = new Date().toISOString()): A
     ["Jaleel Shaikh", "Critika Roy", "Danish Siddiqui"],
   ];
 
+  const academicYears = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
+  const branches = ["CSE", "ECE", "ME", "CE", "EE", "IT", "BT"];
+
   let seq = s.registrationSequence;
   const teams: Team[] = mockTeamNames.map((name, i) => {
     seq++;
@@ -465,6 +470,8 @@ export function populateMockData(s: AppState, now = new Date().toISOString()): A
         id: uid("mem"),
         name: memberName,
         email: `${memberName.toLowerCase().replace(/\s+/g, ".")}${j === 0 ? "@college" : `+${i}-${j}@college`}.edu`,
+        academicYear: academicYears[Math.floor(Math.random() * academicYears.length)],
+        branch: branches[Math.floor(Math.random() * branches.length)],
         isLeader: j === 0,
       })),
       createdAt: now,

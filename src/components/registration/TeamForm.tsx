@@ -14,7 +14,7 @@ interface Props {
   compact?: boolean;
 }
 
-const emptyMembers = (n: number) => Array.from({ length: n }, () => ({ name: "", email: "" }));
+const emptyMembers = (n: number) => Array.from({ length: n }, () => ({ name: "", email: "", academicYear: "", branch: "" }));
 
 export function Field({
   id,
@@ -59,7 +59,7 @@ export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onS
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  const setMember = (i: number, key: "name" | "email", v: string) =>
+  const setMember = (i: number, key: "name" | "email" | "academicYear" | "branch", v: string) =>
     setMembers((m) => m.map((x, j) => (j === i ? { ...x, [key]: v } : x)));
 
   async function submit(e: React.FormEvent) {
@@ -125,6 +125,14 @@ export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onS
                 <Field id={`f-members-${i}-email`} label="Email" error={errors[`members.${i}.email`]}>
                   <input id={`f-members-${i}-email`} type="email" className={inputCls(errors[`members.${i}.email`])} value={m.email}
                     onChange={(e) => setMember(i, "email", e.target.value)} autoComplete={i === 0 ? "email" : "off"} />
+                </Field>
+                <Field id={`f-members-${i}-academicYear`} label="Academic Year" error={errors[`members.${i}.academicYear`]}>
+                  <input id={`f-members-${i}-academicYear`} className={inputCls(errors[`members.${i}.academicYear`])} value={m.academicYear}
+                    onChange={(e) => setMember(i, "academicYear", e.target.value)} placeholder="e.g., 2nd Year" />
+                </Field>
+                <Field id={`f-members-${i}-branch`} label="Branch" error={errors[`members.${i}.branch`]}>
+                  <input id={`f-members-${i}-branch`} className={inputCls(errors[`members.${i}.branch`])} value={m.branch}
+                    onChange={(e) => setMember(i, "branch", e.target.value)} placeholder="e.g., CSE, ECE, ME" />
                 </Field>
               </div>
             </li>

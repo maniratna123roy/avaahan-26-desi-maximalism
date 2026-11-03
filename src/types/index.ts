@@ -21,6 +21,8 @@ export interface Member {
   id: string;
   name: string;
   email: string;
+  academicYear: string;
+  branch: string;
   isLeader: boolean;
 }
 
