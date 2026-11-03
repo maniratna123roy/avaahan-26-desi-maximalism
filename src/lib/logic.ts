@@ -380,6 +380,139 @@ export function fullReset(s: AppState, keepIdentity: boolean, now = new Date().t
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** Creates mock teams and domains for testing the lottery */
+export function populateMockData(s: AppState, now = new Date().toISOString()): AppState {
+  // Create 20 mock teams
+  const mockTeamNames = [
+    "Code Crushers",
+    "Digital Ninjas",
+    "The Pixel Pioneers",
+    "Syntax Savants",
+    "Boolean Blasters",
+    "The Algorithm Avengers",
+    "Cloud Coders",
+    "The Debug Dawgs",
+    "Quantum Questers",
+    "The Innovation Incubators",
+    "Velocity Victors",
+    "The Tech Titans",
+    "Byte Builders",
+    "The Genius Gurus",
+    "Circuit Slayers",
+    "The Cosmic Coders",
+    "Nexus Navigators",
+    "The Phoenix Rising",
+    "Stellar Strikers",
+    "The Vortex Vault",
+  ];
+
+  const mockEmails = [
+    "leader@college.edu",
+    "founder@startup.io",
+    "chief@innovations.com",
+    "head@ideas.org",
+    "boss@tech.co",
+    "captain@team.edu",
+    "lead@creative.io",
+    "primary@vision.org",
+    "main@mission.com",
+    "first@ideation.edu",
+    "top@strategy.io",
+    "master@design.org",
+    "principal@concept.com",
+    "director@planning.edu",
+    "senior@execution.io",
+    "expert@creation.org",
+    "guru@innovation.com",
+    "mentor@growth.edu",
+    "coach@success.io",
+    "trainer@excellence.org",
+  ];
+
+  const memberNames = [
+    ["Aditya Kumar", "Priya Singh", "Rohan Patel"],
+    ["Neha Sharma", "Arjun Verma", "Isha Gupta"],
+    ["Rahul Joshi", "Ananya Mishra", "Vikram Nair"],
+    ["Sophia Khan", "Aryan Desai", "Pooja Reddy"],
+    ["Varun Singh", "Zara Ahmed", "Nikhil Iyer"],
+    ["Divya Kapoor", "Harsh Pandey", "Anjali Roy"],
+    ["Kabir Hassan", "Simran Malik", "Sarthak Bhatt"],
+    ["Ritika Bhat", "Ashish Pillai", "Diya Sharma"],
+    ["Ayush Jain", "Meera Kumari", "Rishi Pandya"],
+    ["Naina Saxena", "Vikrant Sinha", "Karan Malhotra"],
+    ["Aditi Verma", "Siddharth Rao", "Tanvi Chopra"],
+    ["Aman Vats", "Sneha Nair", "Yash Arora"],
+    ["Chitrangada Das", "Vipul Sharma", "Shreya Menon"],
+    ["Dhruv Pandey", "Riya Joshi", "Samir Khan"],
+    ["Esha Sethi", "Arman Hussain", "Tuhin Mukherjee"],
+    ["Farhan Malik", "Upasna Singh", "Vedant Patil"],
+    ["Garima Singh", "Yousuf Ahmed", "Zainab Patel"],
+    ["Hari Kumar", "Aishwarya Tiwari", "Abhishek Nair"],
+    ["Isha Reddy", "Bhavesh Verma", "Celeste Mascarenhas"],
+    ["Jaleel Shaikh", "Critika Roy", "Danish Siddiqui"],
+  ];
+
+  let seq = s.registrationSequence;
+  const teams: Team[] = mockTeamNames.map((name, i) => {
+    seq++;
+    const now = new Date().toISOString();
+    return {
+      id: uid("team"),
+      registrationId: `${s.config.registrationIdPrefix}-${String(seq).padStart(4, "0")}`,
+      name,
+      leaderPhone: `+91 ${String(Math.floor(Math.random() * 9000000000) + 1000000000).slice(0, 10)}`,
+      members: memberNames[i].map((memberName, j) => ({
+        id: uid("mem"),
+        name: memberName,
+        email: `${memberName.toLowerCase().replace(/\s+/g, ".")}${j === 0 ? "@college" : `+${i}-${j}@college`}.edu`,
+        isLeader: j === 0,
+      })),
+      createdAt: now,
+      updatedAt: now,
+    };
+  });
+
+  // Create 10 mock domains (replacing defaults)
+  const mockDomainNames = [
+    "Web Development",
+    "Mobile Apps",
+    "AI & Machine Learning",
+    "Cloud Architecture",
+    "Cybersecurity",
+    "IoT & Embedded Systems",
+    "Data Science",
+    "DevOps & Infrastructure",
+    "Blockchain & Web3",
+    "AR/VR Experience Design",
+  ];
+
+  const domains: Domain[] = mockDomainNames.map((name, i) => ({
+    id: uid("dom"),
+    name,
+    description: `Innovation track focused on ${name.toLowerCase()}`,
+    order: i + 1,
+    capacity: s.config.teamsPerDomain,
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+  }));
+
+  return {
+    ...s,
+    teams,
+    domains,
+    registrationSequence: seq,
+    activity: [
+      {
+        id: uid("act"),
+        type: "data_reset",
+        description: "Mock data populated for lottery testing (20 teams, 10 domains).",
+        timestamp: now,
+      },
+    ],
+  };
+}
+
 /** Validates & repairs a parsed state. Throws on unrecoverable shape. */
 export function parseState(raw: unknown): { state: AppState; warnings: string[] } {
   const warnings: string[] = [];

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { commit, getState, useAppState } from "@/lib/store";
-import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains } from "@/lib/logic";
+import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains, populateMockData } from "@/lib/logic";
 import { exportBackup } from "@/lib/export";
 import { setPasscode, verifyPasscode } from "@/lib/auth";
 import { ConfirmDialog, Notice, PageHeader } from "@/components/admin/AdminUI";
@@ -129,6 +129,19 @@ function SettingsPage() {
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
           <Button variant="outline" onClick={() => fileRef.current?.click()}>Restore from backup…</Button>
           <p className="w-full text-xs text-muted-foreground">Restoring validates the file first and asks before replacing current data.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="font-hero mb-4 text-4xl">Testing & Demo</h2>
+        <div className="brut flex flex-wrap items-center gap-3 bg-card p-5">
+          <Button variant="secondary" onClick={() => {
+            const s = getState();
+            const next = populateMockData(s);
+            const r = commit(next);
+            r.ok ? toast.success("Populated 20 mock teams and 10 domains! Ready to test the lottery.") : toast.error(r.error);
+          }}>Populate mock data (20 teams, 10 domains)</Button>
+          <p className="w-full text-xs text-muted-foreground">Creates test data for lottery demos. Can be cleared from Danger zone.</p>
         </div>
       </section>
 

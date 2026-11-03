@@ -1,5 +1,3 @@
-import logoAsset from "@/assets/avaahan_logo.png.asset.json";
-import bannerAsset from "@/assets/avaahan_banner.png.asset.json";
 import type { EventConfig } from "@/types";
 
 /**
@@ -8,8 +6,8 @@ import type { EventConfig } from "@/types";
  * The Ideathon's own name is not final yet — keep it neutral until supplied.
  */
 export const EVENT_ASSETS = {
-  logo: logoAsset.url,
-  banner: bannerAsset.url,
+  logo: "/avaahan_logo.png",
+  banner: "/avaahan_banner.png",
 };
 
 export const DEFAULT_CONFIG: EventConfig = {

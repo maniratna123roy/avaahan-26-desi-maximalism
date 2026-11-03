@@ -59,23 +59,96 @@ function PublicPage() {
         </div>
       </header>
 
-      {/* Official Avaahan artwork, full-width festival masthead */}
-      <section className="festival-hero relative overflow-hidden bg-maroon text-cream">
+      {/* Official Avaahan artwork, full-width festival masthead with Desi Maximalism */}
+      <section className="festival-hero relative overflow-hidden bg-gradient-to-b from-maroon via-maroon to-pink text-cream">
+        {/* Decorative SVG Background Patterns */}
+        <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1200 600">
+          {/* Bandhani-inspired dot pattern */}
+          <defs>
+            <pattern id="bandhani" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+              <circle cx="20" cy="20" r="3" fill="#FFD700" opacity="0.6" />
+              <circle cx="20" cy="20" r="8" fill="none" stroke="#FFD700" strokeWidth="1" opacity="0.3" />
+            </pattern>
+            <pattern id="flower" x="0" y="0" width="80" height="80" patternUnits="userSpaceOnUse">
+              <g opacity="0.15">
+                <circle cx="40" cy="40" r="15" fill="none" stroke="#FDB833" strokeWidth="2" />
+                <circle cx="40" cy="20" r="4" fill="#FDB833" />
+                <circle cx="60" cy="40" r="4" fill="#FDB833" />
+                <circle cx="40" cy="60" r="4" fill="#FDB833" />
+                <circle cx="20" cy="40" r="4" fill="#FDB833" />
+              </g>
+            </pattern>
+          </defs>
+          <rect width="1200" height="600" fill="url(#bandhani)" />
+          <rect width="1200" height="600" fill="url(#flower)" />
+          
+          {/* Corner ornaments */}
+          <g opacity="0.25" fill="none" stroke="#FFD700" strokeWidth="2">
+            <path d="M 20 20 L 60 20 L 60 60 L 20 60 Z" />
+            <circle cx="20" cy="20" r="8" />
+            <circle cx="60" cy="20" r="8" />
+            <circle cx="60" cy="60" r="8" />
+            <circle cx="20" cy="60" r="8" />
+          </g>
+          
+          <g opacity="0.25" fill="none" stroke="#FFD700" strokeWidth="2">
+            <path d="M 1180 20 L 1140 20 L 1140 60 L 1180 60 Z" />
+            <circle cx="1180" cy="20" r="8" />
+            <circle cx="1140" cy="20" r="8" />
+            <circle cx="1140" cy="60" r="8" />
+            <circle cx="1180" cy="60" r="8" />
+          </g>
+          
+          <g opacity="0.25" fill="none" stroke="#FFD700" strokeWidth="2">
+            <path d="M 20 580 L 60 580 L 60 540 L 20 540 Z" />
+            <circle cx="20" cy="580" r="8" />
+            <circle cx="60" cy="580" r="8" />
+            <circle cx="60" cy="540" r="8" />
+            <circle cx="20" cy="540" r="8" />
+          </g>
+        </svg>
+
+        {/* Decorative circles and flourishes */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 border-4 border-haldi opacity-10 rounded-full pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 border-4 border-pink opacity-10 rounded-full pointer-events-none" />
+        <div className="absolute top-1/3 right-10 w-32 h-32 border-2 border-dashed border-haldi opacity-15 rounded-full pointer-events-none" />
+        
         <div className="band-chevron h-3 border-b-[3px] border-ink" />
-        <img src={EVENT_ASSETS.banner} alt={`${config.parentEventName} official artwork`} className="block aspect-[4/1] w-full object-cover" />
-        <div className="festival-title relative mx-auto max-w-5xl px-4 pb-8 text-center">
-          <p className="font-deco text-lg text-haldi">{config.parentEventName} presents · Phoenix, NSEC</p>
-          <h1 className="font-hero mt-3 break-words text-7xl text-haldi [text-shadow:5px_5px_0_var(--ink)] sm:text-8xl lg:text-9xl">{config.eventName}</h1>
-          {config.tagline && <p className="font-deco mt-3 text-2xl text-cream">{config.tagline}</p>}
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-cream/90">{config.description}</p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-            <Button size="lg" variant="secondary" onClick={scrollToForm} disabled={loaded && status !== "open"}>
+        <img src={EVENT_ASSETS.banner} alt={`${config.parentEventName} official artwork`} className="block aspect-[4/1] w-full object-cover relative z-10" />
+        
+        <div className="festival-title relative mx-auto max-w-5xl px-4 pb-12 text-center z-20">
+          {/* Decorative top line */}
+          <div className="mb-4 flex items-center justify-center gap-3">
+            <div className="h-1 w-12 bg-gradient-to-r from-haldi to-pink" />
+            <p className="font-deco text-lg text-haldi uppercase tracking-wider">{config.parentEventName} presents</p>
+            <div className="h-1 w-12 bg-gradient-to-l from-haldi to-pink" />
+          </div>
+          
+          <h1 className="font-hero mt-2 break-words text-7xl text-haldi [text-shadow:8px_8px_0_rgba(0,0,0,0.3),5px_5px_0_var(--ink)] sm:text-8xl lg:text-9xl drop-shadow-lg">
+            {config.eventName}
+          </h1>
+          
+          <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC</p>
+          
+          {config.tagline && <p className="font-deco mt-4 text-2xl text-cream italic">{config.tagline}</p>}
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-cream/95 backdrop-blur-sm bg-ink/20 rounded-lg p-4">{config.description}</p>
+          
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <Button size="lg" variant="secondary" onClick={scrollToForm} disabled={loaded && status !== "open"} className="font-bold text-lg">
               <Ticket /> {status === "open" || !loaded ? "Register your team" : status === "full" ? "Registrations full" : "Registration closed"}
             </Button>
-            <p className="font-mono text-sm text-cream">{loaded ? app.teams.length : "—"} / {config.registrationCapacity} teams · {config.minTeamSize}–{config.maxTeamSize} members</p>
+            <div className="brut-sm bg-haldi text-ink px-4 py-2 rounded-lg font-bold">
+              <p className="font-mono text-sm">{loaded ? app.teams.length : "—"} / {config.registrationCapacity} teams</p>
+            </div>
           </div>
-          {(config.eventDates || config.venue) && <p className="mt-4 text-sm font-bold">{[config.eventDates, config.venue].filter(Boolean).join(" · ")}</p>}
+          
+          {(config.eventDates || config.venue) && (
+            <p className="mt-6 text-sm font-bold border-t-2 border-dashed border-haldi/50 pt-4">
+              {[config.eventDates, config.venue].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
+        
         <Marquee items={[config.eventName, config.parentEventName, "Phoenix · NSEC", "Ideas only", "Live lottery"]} />
       </section>
 
