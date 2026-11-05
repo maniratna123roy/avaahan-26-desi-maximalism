@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { v4 as uuidv4 } from 'uuid';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,7 +64,7 @@ class Logger {
 export const logger = new Logger();
 
 export async function logActivity(client, action, entityType, entityId, details = {}) {
-  const activityId = require('uuid').v4();
+  const activityId = uuidv4();
   await client.query(
     'INSERT INTO activity (id, action, entity_type, entity_id, details, created_at) VALUES ($1, $2, $3, $4, $5, NOW())',
     [activityId, action, entityType, entityId, JSON.stringify(details)]
