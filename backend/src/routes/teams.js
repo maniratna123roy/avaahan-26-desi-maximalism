@@ -146,10 +146,14 @@ teamsRouter.post('/', async (req, res, next) => {
         details: err.errors.map(e => ({ path: Array.isArray(e.path) ? e.path.join('.') : e.path, message: e.message })),
       });
     }
-    // Return error to client with more details
+    // Return error to client with more details (log actual error)
+    const errorMsg = err.message || 'Unknown error';
+    const errorCode = err.code || 'NO_CODE';
+    logger.error('Detailed error info', { errorMsg, errorCode, stack: err.stack });
     res.status(500).json({
       error: 'Internal server error',
-      message: process.env.NODE_ENV === 'production' ? 'Registration failed' : err.message,
+      message: errorMsg,  // Always send the real message for debugging
+      code: errorCode,
       type: err.constructor.name,
     });
   }
