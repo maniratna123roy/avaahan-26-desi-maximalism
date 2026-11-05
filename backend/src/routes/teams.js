@@ -35,11 +35,13 @@ teamsRouter.post('/', async (req, res, next) => {
   try {
     logger.debug('Team registration request received', { body: req.body });
     const input = RegisterTeamSchema.parse(req.body);
+    logger.debug('Input validated', { teamName: input.teamName });
     
     // Check registration capacity
     const countResult = await pool.query('SELECT COUNT(*) FROM teams WHERE deleted_at IS NULL');
     const teamCount = parseInt(countResult.rows[0].count, 10);
     const capacity = parseInt(process.env.REGISTRATION_CAPACITY || '100', 10);
+    logger.debug('Team count check', { teamCount, capacity });
     
     if (teamCount >= capacity) {
       logger.warn('Registration capacity reached', { currentCount: teamCount, capacity });
@@ -51,6 +53,8 @@ teamsRouter.post('/', async (req, res, next) => {
       'SELECT COUNT(*) FROM members WHERE email = ANY($1::text[]) AND deleted_at IS NULL',
       [[...input.members.map(m => m.email)]]
     );
+    logger.debug('Email check done', { count: emailCheck.rows[0].count });
+    
     if (parseInt(emailCheck.rows[0].count, 10) > 0) {
       logger.warn('Duplicate email attempt', { emails: input.members.map(m => m.email) });
       return res.status(409).json({ error: 'Email already registered' });
@@ -60,23 +64,31 @@ teamsRouter.post('/', async (req, res, next) => {
       'SELECT COUNT(*) FROM teams WHERE leader_phone = $1 AND deleted_at IS NULL',
       [input.leaderPhone]
     );
+    logger.debug('Phone check done', { count: phoneCheck.rows[0].count });
+    
     if (parseInt(phoneCheck.rows[0].count, 10) > 0) {
       logger.warn('Duplicate phone attempt', { phone: input.leaderPhone });
       return res.status(409).json({ error: 'Phone number already registered' });
     }
 
     // Start transaction
+    logger.debug('Starting transaction');
     const client = await pool.connect();
+    logger.debug('Client connected');
+    
     try {
       await client.query('BEGIN');
+      logger.debug('Transaction began');
 
       // Create team
       const registrationId = `${process.env.REGISTRATION_ID_PREFIX || 'AVH-IDEA'}-${String(teamCount + 1).padStart(4, '0')}`;
+      logger.debug('Registration ID generated', { registrationId });
       
       const teamResult = await client.query(
         'INSERT INTO teams (id, registration_id, name, leader_phone, ip_address, user_agent) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
         [uuidv4(), registrationId, input.teamName, input.leaderPhone, req.ip || 'unknown', req.get('user-agent') || 'unknown']
       );
+      logger.debug('Team inserted');
       
       const team = teamResult.rows[0];
 
@@ -88,6 +100,7 @@ teamsRouter.post('/', async (req, res, next) => {
           [uuidv4(), team.id, member.name, member.email, member.academicYear, member.branch, i === 0]
         );
       }
+      logger.debug('Members inserted', { count: input.members.length });
 
       // Log activity
       await logActivity(client, 'team_registered', 'team', team.id, {
@@ -95,8 +108,10 @@ teamsRouter.post('/', async (req, res, next) => {
         memberCount: input.members.length,
         ip: req.ip || 'unknown',
       });
+      logger.debug('Activity logged');
 
       await client.query('COMMIT');
+      logger.debug('Transaction committed');
 
       logger.info('Team registered successfully', {
         teamId: team.id,
@@ -110,17 +125,20 @@ teamsRouter.post('/', async (req, res, next) => {
         message: 'Team registered successfully',
       });
     } catch (err) {
+      logger.error('Transaction error', { error: err.message, stack: err.stack });
       await client.query('ROLLBACK');
       throw err;
     } finally {
       client.release();
+      logger.debug('Client released');
     }
   } catch (err) {
+    logger.error('Registration endpoint error', { error: err.message, stack: err.stack });
     if (err instanceof z.ZodError) {
       logger.warn('Validation error in team registration', { errors: err.errors });
       return res.status(400).json({
         error: 'Validation failed',
-        details: err.errors.map(e => ({ path: e.path.join('.'), message: e.message })),
+        details: err.errors.map(e => ({ path: Array.isArray(e.path) ? e.path.join('.') : e.path, message: e.message })),
       });
     }
     next(err);
