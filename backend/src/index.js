@@ -26,8 +26,16 @@ app.locals.pool = pool;
 
 // Security middleware
 app.use(helmet());
+
+// CORS configuration - allow multiple origins
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',').map(o => o.trim());
+// Also allow common localhost/development origins
+allowedOrigins.push('http://localhost:5173', 'http://localhost:3000', 'http://localhost:3001');
+// Remove duplicates
+const uniqueOrigins = [...new Set(allowedOrigins)];
+
 app.use(cors({
-  origin: (process.env.FRONTEND_URL || 'http://localhost:5173').split(','),
+  origin: uniqueOrigins,
   credentials: true,
 }));
 app.use(express.json({ limit: '10mb' }));
