@@ -138,7 +138,7 @@ teamsRouter.post('/', async (req, res, next) => {
       logger.debug('Client released');
     }
   } catch (err) {
-    logger.error('Registration endpoint error', { error: err.message, stack: err.stack });
+    logger.error('Registration endpoint error', { error: err.message, stack: err.stack, type: err.constructor.name });
     if (err instanceof z.ZodError) {
       logger.warn('Validation error in team registration', { errors: err.errors });
       return res.status(400).json({
@@ -146,7 +146,12 @@ teamsRouter.post('/', async (req, res, next) => {
         details: err.errors.map(e => ({ path: Array.isArray(e.path) ? e.path.join('.') : e.path, message: e.message })),
       });
     }
-    next(err);
+    // Return error to client with more details
+    res.status(500).json({
+      error: 'Internal server error',
+      message: process.env.NODE_ENV === 'production' ? 'Registration failed' : err.message,
+      type: err.constructor.name,
+    });
   }
 });
 
