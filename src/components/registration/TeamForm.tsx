@@ -51,6 +51,12 @@ export const inputCls = (err?: string) =>
     err && "border-destructive bg-destructive/5",
   );
 
+export const selectCls = (err?: string) =>
+  cn(
+    "h-11 w-full rounded-sm border-2 border-ink bg-card px-3 text-sm outline-none transition-shadow focus:shadow-hard-sm focus:bg-background appearance-none cursor-pointer",
+    err && "border-destructive bg-destructive/5",
+  );
+
 export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onSubmit, compact }: Props) {
   const [teamName, setTeamName] = useState(initial?.teamName ?? "");
   const [leaderPhone, setLeaderPhone] = useState(initial?.leaderPhone ?? "");
@@ -67,14 +73,18 @@ export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onS
     if (busy || disabled) return;
     setBusy(true);
     setFormError(undefined);
+    setErrors({});
     try {
       const res = await onSubmit({ teamName, leaderPhone, members });
-      setErrors(res?.fieldErrors ?? {});
-      setFormError(res?.error);
       if (res?.fieldErrors) {
+        setErrors(res.fieldErrors);
         const first = Object.keys(res.fieldErrors)[0];
-        document.getElementById(`f-${first.replace(/\./g, "-")}`)?.focus();
+        setTimeout(() => {
+          document.getElementById(`f-${first.replace(/\./g, "-")}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          document.getElementById(`f-${first.replace(/\./g, "-")}`)?.focus();
+        }, 100);
       }
+      setFormError(res?.error);
     } finally {
       setBusy(false);
     }
@@ -104,7 +114,7 @@ export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onS
               <Minus /> Remove
             </Button>
             <Button type="button" size="sm" variant="secondary" disabled={members.length >= maxSize}
-              onClick={() => setMembers((m) => [...m, { name: "", email: "" }])}>
+              onClick={() => setMembers((m) => [...m, { name: "", email: "", academicYear: "", branch: "" }])}>
               <Plus /> Add member
             </Button>
           </div>
@@ -120,19 +130,25 @@ export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onS
               <div className={cn("mt-2 grid gap-3", !compact && "sm:grid-cols-2")}>
                 <Field id={`f-members-${i}-name`} label="Full name" error={errors[`members.${i}.name`]}>
                   <input id={`f-members-${i}-name`} className={inputCls(errors[`members.${i}.name`])} value={m.name}
-                    onChange={(e) => setMember(i, "name", e.target.value)} autoComplete={i === 0 ? "name" : "off"} />
+                    onChange={(e) => setMember(i, "name", e.target.value)} autoComplete={i === 0 ? "name" : "off"} placeholder="Full name" />
                 </Field>
-                <Field id={`f-members-${i}-email`} label="Email" error={errors[`members.${i}.email`]}>
+                <Field id={`f-members-${i}-email`} label="Email address" error={errors[`members.${i}.email`]}>
                   <input id={`f-members-${i}-email`} type="email" className={inputCls(errors[`members.${i}.email`])} value={m.email}
-                    onChange={(e) => setMember(i, "email", e.target.value)} autoComplete={i === 0 ? "email" : "off"} />
+                    onChange={(e) => setMember(i, "email", e.target.value)} autoComplete={i === 0 ? "email" : "off"} placeholder="example@college.edu" />
                 </Field>
-                <Field id={`f-members-${i}-academicYear`} label="Academic Year" error={errors[`members.${i}.academicYear`]}>
-                  <input id={`f-members-${i}-academicYear`} className={inputCls(errors[`members.${i}.academicYear`])} value={m.academicYear}
-                    onChange={(e) => setMember(i, "academicYear", e.target.value)} placeholder="e.g., 2nd Year" />
+                <Field id={`f-members-${i}-academicYear`} label="Year" error={errors[`members.${i}.academicYear`]}>
+                  <select id={`f-members-${i}-academicYear`} className={selectCls(errors[`members.${i}.academicYear`])} 
+                    value={m.academicYear} onChange={(e) => setMember(i, "academicYear", e.target.value)}>
+                    <option value="">-- Select Year --</option>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                  </select>
                 </Field>
-                <Field id={`f-members-${i}-branch`} label="Branch" error={errors[`members.${i}.branch`]}>
+                <Field id={`f-members-${i}-branch`} label="Branch (e.g., CSE, ECE, ME, CE)" error={errors[`members.${i}.branch`]}>
                   <input id={`f-members-${i}-branch`} className={inputCls(errors[`members.${i}.branch`])} value={m.branch}
-                    onChange={(e) => setMember(i, "branch", e.target.value)} placeholder="e.g., CSE, ECE, ME" />
+                    onChange={(e) => setMember(i, "branch", e.target.value)} placeholder="CSE, ECE, ME, CE, EE, IT, BT" />
                 </Field>
               </div>
             </li>
