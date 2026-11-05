@@ -205,15 +205,25 @@ function PublicPage() {
                     // Call backend API
                     const { getApiUrl } = await import('@/lib/api');
                     const apiUrl = getApiUrl();
-                    console.log('Registering team with API URL:', apiUrl);
-                    const response = await fetch(`${apiUrl}/api/teams`, {
+                    const url = `${apiUrl}/api/teams`;
+                    console.log('🔵 Registering team with API URL:', url);
+                    
+                    const response = await fetch(url, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify(input),
                     });
 
+                    console.log('🟢 Response status:', response.status, response.statusText);
+                    
                     if (!response.ok) {
-                      const error = await response.json();
+                      let error = { error: 'Unknown error' };
+                      try {
+                        error = await response.json();
+                      } catch {
+                        console.error('Failed to parse error response');
+                      }
+                      console.error('❌ Registration failed:', error);
                       if (error.details) {
                         // Map backend validation errors to frontend format
                         const fieldErrors: Record<string, string> = {};
@@ -222,10 +232,11 @@ function PublicPage() {
                         });
                         return { fieldErrors };
                       }
-                      return { error: error.error || 'Registration failed' };
+                      return { error: error.error || `Registration failed (${response.status} ${response.statusText})` };
                     }
 
                     const result = await response.json();
+                    console.log('✅ Team registered:', result);
                     
                     // Also save locally for offline support
                     const res = registerTeam(getState(), input);
@@ -237,6 +248,7 @@ function PublicPage() {
                     document.getElementById("register")?.scrollIntoView({ behavior: "smooth" });
                     return undefined;
                   } catch (err) {
+                    console.error('🔴 Network error:', err);
                     return { error: err instanceof Error ? err.message : 'Network error' };
                   }
                 }}
