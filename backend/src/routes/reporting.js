@@ -1,7 +1,7 @@
 import express from 'express';
 import { verifyAdminToken, verifyAdminRole } from '../middleware/auth.js';
 import { logger } from '../utils/logger.js';
-import { stringify } from 'csv-stringify/sync';
+// import { stringify } from 'csv-stringify/sync'; // Temporarily disabled - using simple CSV generation instead
 import ExcelJS from 'exceljs';
 
 export const reportingRouter = express.Router();
@@ -245,27 +245,34 @@ reportingRouter.get('/export/csv/detailed', verifyAdminToken, async (req, res, n
       ORDER BY t.registration_id, m.is_leader DESC
     `);
 
-    const csv = stringify(result.rows, {
-      header: true,
-      columns: [
-        'registration_id',
-        'team_name',
-        'leader_phone',
-        'registration_date',
-        'member_name',
-        'email',
-        'academic_year',
-        'branch',
-        'role',
-        'domain_name',
-        'assignment_confirmed',
-        'confirmed_at',
-      ],
-      cast: {
-        date: (value) => value?.toISOString().split('T')[0] || '',
-        boolean: (value) => value ? 'Yes' : 'No',
-      },
+    // Simple CSV generation
+    const columns = [
+      'registration_id',
+      'team_name',
+      'leader_phone',
+      'registration_date',
+      'member_name',
+      'email',
+      'academic_year',
+      'branch',
+      'role',
+      'domain_name',
+      'assignment_confirmed',
+      'confirmed_at',
+    ];
+    
+    const csvRows = [columns.map(c => `"${c}"`).join(',')];
+    result.rows.forEach(row => {
+      const values = columns.map(col => {
+        const val = row[col];
+        if (val === null || val === undefined) return '""';
+        if (typeof val === 'boolean') return val ? '"Yes"' : '"No"';
+        if (val instanceof Date) return `"${val.toISOString().split('T')[0]}"`;
+        return `"${String(val).replace(/"/g, '""')}"`;
+      });
+      csvRows.push(values.join(','));
     });
+    const csv = csvRows.join('\n');
 
     res.set('Content-Type', 'text/csv');
     res.set('Content-Disposition', 'attachment; filename=ideathon-detailed.csv');

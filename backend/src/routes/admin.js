@@ -17,7 +17,6 @@ import {
   clearLoginAttempts 
 } from '../middleware/rateLimiter.js';
 import { logger, logActivity } from '../utils/logger.js';
-import { stringify } from 'csv-stringify/sync';
 
 export const adminRouter = express.Router();
 
@@ -357,7 +356,20 @@ adminRouter.get('/export/csv', verifyAdminToken, async (req, res, next) => {
       ORDER BY t.registration_id, m.is_leader DESC
     `);
 
-    const csv = stringify(result.rows, { header: true });
+    // Simple CSV generation with header
+    const keys = result.rows.length > 0 ? Object.keys(result.rows[0]) : [];
+    const csvRows = [keys.map(k => `"${k}"`).join(',')];
+    result.rows.forEach(row => {
+      const values = keys.map(key => {
+        const val = row[key];
+        if (val === null || val === undefined) return '""';
+        if (typeof val === 'boolean') return val ? '"Yes"' : '"No"';
+        if (val instanceof Date) return `"${val.toISOString()}"`;
+        return `"${String(val).replace(/"/g, '""')}"`;
+      });
+      csvRows.push(values.join(','));
+    });
+    const csv = csvRows.join('\n');
     res.set('Content-Type', 'text/csv');
     res.set('Content-Disposition', 'attachment; filename=ideathon-teams.csv');
     res.send(csv);
