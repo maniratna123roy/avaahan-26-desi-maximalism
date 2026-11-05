@@ -578,9 +578,17 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
     }
     assignments.push(asg);
   }
+  // Merge saved config but enforce current event defaults for critical settings
+  const savedConfig = isObj(raw.config) ? (raw.config as object) : {};
+  const config = { ...base.config, ...savedConfig };
+  // Always use DEFAULT_CONFIG values for registration rules (these are event-wide, not per-device)
+  config.registrationCapacity = base.config.registrationCapacity;
+  config.minTeamSize = base.config.minTeamSize;
+  config.maxTeamSize = base.config.maxTeamSize;
+
   const state: AppState = {
     version: SCHEMA_VERSION,
-    config: { ...base.config, ...(isObj(raw.config) ? (raw.config as object) : {}) },
+    config,
     settings: { ...base.settings, ...(isObj(raw.settings) ? (raw.settings as object) : {}) },
     teams,
     domains: domains.length ? domains : base.domains,
