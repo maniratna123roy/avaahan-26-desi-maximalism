@@ -70,7 +70,8 @@ app.get('/api/diagnostic', async (req, res) => {
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV,
     port: process.env.PORT,
-    databaseUrl: process.env.DATABASE_URL ? 'SET' : 'MISSING',
+    databaseUrl: process.env.DATABASE_URL ? `${process.env.DATABASE_URL.substring(0, 30)}...` : 'MISSING',
+    databaseUrlLength: process.env.DATABASE_URL ? process.env.DATABASE_URL.length : 0,
     registrationCapacity: process.env.REGISTRATION_CAPACITY,
   };
 
@@ -104,7 +105,7 @@ app.get('/api/diagnostic', async (req, res) => {
       WHERE table_name = 'members'
       ORDER BY ordinal_position
     `);
-    diagnostics.membersColumns = membersSchema.rows.map(r => `${r.column_name} (${r.data_type}, ${r.is_nullable})`);
+    diagnostics.membersColumns = membersSchema.rows.map(r => `${r.column_name} (${r.data_type})`);
     
     // Count teams
     const teamCount = await pool.query('SELECT COUNT(*) as count FROM teams WHERE deleted_at IS NULL');
@@ -113,6 +114,7 @@ app.get('/api/diagnostic', async (req, res) => {
   } catch (err) {
     diagnostics.database = 'ERROR';
     diagnostics.databaseError = err.message;
+    diagnostics.errorCode = err.code;
     diagnostics.stack = err.stack;
   }
 
