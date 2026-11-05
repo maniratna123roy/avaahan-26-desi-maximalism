@@ -63,6 +63,62 @@ app.use((req, res, next) => {
 // Health check
 app.get('/api/health', health);
 
+// Diagnostic endpoint (temporary for debugging)
+app.get('/api/diagnostic', async (req, res) => {
+  const pool = req.app.locals.pool;
+  const diagnostics = {
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV,
+    port: process.env.PORT,
+    databaseUrl: process.env.DATABASE_URL ? 'SET' : 'MISSING',
+    registrationCapacity: process.env.REGISTRATION_CAPACITY,
+  };
+
+  try {
+    // Test database connection
+    const result = await pool.query('SELECT NOW()');
+    diagnostics.database = 'CONNECTED';
+    diagnostics.databaseTime = result.rows[0].now;
+    
+    // Check if teams table exists
+    const tableCheck = await pool.query(`
+      SELECT EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_name = 'teams'
+      ) as teams_exists,
+      EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_name = 'members'
+      ) as members_exists,
+      EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_name = 'activity'
+      ) as activity_exists
+    `);
+    diagnostics.tables = tableCheck.rows[0];
+    
+    // Check members table schema
+    const membersSchema = await pool.query(`
+      SELECT column_name, data_type, is_nullable 
+      FROM information_schema.columns 
+      WHERE table_name = 'members'
+      ORDER BY ordinal_position
+    `);
+    diagnostics.membersColumns = membersSchema.rows.map(r => `${r.column_name} (${r.data_type}, ${r.is_nullable})`);
+    
+    // Count teams
+    const teamCount = await pool.query('SELECT COUNT(*) as count FROM teams WHERE deleted_at IS NULL');
+    diagnostics.teamCount = teamCount.rows[0].count;
+    
+  } catch (err) {
+    diagnostics.database = 'ERROR';
+    diagnostics.databaseError = err.message;
+    diagnostics.stack = err.stack;
+  }
+
+  res.json(diagnostics);
+});
+
 // Routes (Phase 1-5)
 app.use('/api/teams', teamsRouter);
 app.use('/api/admin', adminRouter);
