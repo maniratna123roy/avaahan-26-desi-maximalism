@@ -224,11 +224,13 @@ function PublicPage() {
                         console.error('Failed to parse error response');
                       }
                       console.error('❌ Registration failed:', error);
-                      if (error.details) {
-                        // Map backend validation errors to frontend format
+                      
+                      // Handle validation errors - check different formats
+                      if (error.details && Array.isArray(error.details)) {
                         const fieldErrors: Record<string, string> = {};
                         error.details.forEach((e: any) => {
-                          fieldErrors[e.path.join('.')] = e.message;
+                          const path = Array.isArray(e.path) ? e.path.join('.') : (typeof e.path === 'string' ? e.path : 'unknown');
+                          fieldErrors[path] = e.message;
                         });
                         return { fieldErrors };
                       }
