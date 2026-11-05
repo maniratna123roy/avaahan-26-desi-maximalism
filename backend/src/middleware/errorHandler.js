@@ -1,50 +1,63 @@
-export function errorHandler(err, req, res, next) {
-  console.error('🚨 Error:', err.message);
-
-  // Validation errors
-  if (err.name === 'ZodError') {
-    return res.status(400).json({
-      error: 'Validation failed',
-      details: err.errors.map(e => ({
-        path: e.path.join('.'),
-        message: e.message,
-      })),
-    });
-  }
-
-  // Database errors
-  if (err.code === '23505') { // Unique violation
-    return res.status(409).json({
-      error: 'Duplicate entry',
-      message: err.detail,
-    });
-  }
-
-  if (err.code === '23503') { // Foreign key violation
-    return res.status(400).json({
-      error: 'Invalid reference',
-      message: 'Referenced entity does not exist',
-    });
-  }
-
-  // JWT errors
-  if (err.name === 'JsonWebTokenError') {
-    return res.status(401).json({ error: 'Invalid token' });
-  }
-
-  if (err.name === 'TokenExpiredError') {
-    return res.status(401).json({ error: 'Token expired' });
-  }
-
-  // Default error
-  res.status(err.status || 500).json({
-    error: err.message || 'Internal server error',
-  });
-}
+import { logger } from '../utils/logger.js';
 
 export class AppError extends Error {
-  constructor(message, status = 500) {
+  constructor(message, statusCode = 500, details = {}) {
     super(message);
-    this.status = status;
+    this.statusCode = statusCode;
+    this.details = details;
+    this.timestamp = new Date().toISOString();
   }
+}
+
+export function errorHandler(err, req, res, next) {
+  logger.error('Error caught', {
+    message: err.message,
+    statusCode: err.statusCode || 500,
+    path: req.path,
+    method: req.method,
+    stack: err.stack,
+  });
+
+  if (err instanceof AppError) {
+    return res.status(err.statusCode).json({
+      error: err.message,
+      statusCode: err.statusCode,
+      details: err.details,
+      timestamp: err.timestamp,
+    });
+  }
+
+  // Handle PostgreSQL errors
+  if (err.code === '23505') {
+    return res.status(409).json({
+      error: 'Unique constraint violation',
+      statusCode: 409,
+      message: 'This record already exists',
+    });
+  }
+
+  if (err.code === '23503') {
+    return res.status(400).json({
+      error: 'Foreign key constraint violation',
+      statusCode: 400,
+      message: 'Referenced record does not exist',
+    });
+  }
+
+  if (err.code === 'ECONNREFUSED') {
+    return res.status(503).json({
+      error: 'Database connection failed',
+      statusCode: 503,
+      message: 'Service temporarily unavailable',
+    });
+  }
+
+  // Default error response
+  res.status(err.statusCode || 500).json({
+    error: process.env.NODE_ENV === 'production' 
+      ? 'Internal server error' 
+      : err.message,
+    statusCode: err.statusCode || 500,
+    timestamp: new Date().toISOString(),
+  });
 }

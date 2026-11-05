@@ -1,38 +1,68 @@
 import express from 'express';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
-import { AppError } from '../middleware/errorHandler.js';
+import { verifyAdminToken } from '../middleware/auth.js';
+import { logActivity, logger } from '../utils/logger.js';
+import { validateEmail, validatePhone, sanitizeTeamName } from '../utils/validators.js';
 
 export const teamsRouter = express.Router();
 
-// Validation schemas
+// Phase 2: Enhanced Validation Schemas
 const MemberSchema = z.object({
-  name: z.string().min(1, 'Name required').max(100),
-  email: z.string().email('Invalid email'),
-  academicYear: z.string().min(1, 'Academic year required'),
-  branch: z.string().min(1, 'Branch required'),
+  name: z.string().min(1, 'Name required').max(100).transform(s => s.trim()),
+  email: z.string().email('Invalid email').toLowerCase().transform(s => s.trim()),
+  academicYear: z.enum(['1st Year', '2nd Year', '3rd Year', '4th Year'], { errorMap: () => ({ message: 'Invalid academic year' }) }),
+  branch: z.enum(['CSE', 'ECE', 'ME', 'CE', 'EE', 'BT', 'AE'], { errorMap: () => ({ message: 'Invalid branch' }) }),
 });
 
 const RegisterTeamSchema = z.object({
-  teamName: z.string().min(1, 'Team name required').max(100),
+  teamName: z.string().min(1, 'Team name required').max(100).transform(s => sanitizeTeamName(s)),
   leaderPhone: z.string().regex(/^\d{10}$/, 'Phone must be 10 digits'),
   members: z.array(MemberSchema).min(2, 'Minimum 2 members').max(3, 'Maximum 3 members'),
 });
 
-// POST /api/teams - Register a new team
+const UpdateTeamSchema = z.object({
+  teamName: z.string().min(1).max(100).optional().transform(s => s ? sanitizeTeamName(s) : undefined),
+  leaderPhone: z.string().regex(/^\d{10}$/, 'Phone must be 10 digits').optional(),
+  members: z.array(MemberSchema).min(2).max(3).optional(),
+});
+
+// POST /api/teams - Register a new team (Phase 2)
 teamsRouter.post('/', async (req, res, next) => {
   const pool = req.app.locals.pool;
+  const startTime = Date.now();
   
   try {
+    logger.debug('Team registration request received', { body: req.body });
     const input = RegisterTeamSchema.parse(req.body);
     
     // Check registration capacity
-    const countResult = await pool.query('SELECT COUNT(*) FROM teams');
+    const countResult = await pool.query('SELECT COUNT(*) FROM teams WHERE deleted_at IS NULL');
     const teamCount = parseInt(countResult.rows[0].count, 10);
     const capacity = parseInt(process.env.REGISTRATION_CAPACITY || '100', 10);
     
     if (teamCount >= capacity) {
-      return res.status(409).json({ error: 'Registration capacity reached' });
+      logger.warn('Registration capacity reached', { currentCount: teamCount, capacity });
+      return res.status(409).json({ error: 'Registration capacity reached', current: teamCount, capacity });
+    }
+
+    // Phase 2: Check for duplicate emails and phone
+    const emailCheck = await pool.query(
+      'SELECT COUNT(*) FROM members WHERE email = ANY($1::text[]) AND deleted_at IS NULL',
+      [[...input.members.map(m => m.email)]]
+    );
+    if (parseInt(emailCheck.rows[0].count, 10) > 0) {
+      logger.warn('Duplicate email attempt', { emails: input.members.map(m => m.email) });
+      return res.status(409).json({ error: 'Email already registered' });
+    }
+
+    const phoneCheck = await pool.query(
+      'SELECT COUNT(*) FROM teams WHERE leader_phone = $1 AND deleted_at IS NULL',
+      [input.leaderPhone]
+    );
+    if (parseInt(phoneCheck.rows[0].count, 10) > 0) {
+      logger.warn('Duplicate phone attempt', { phone: input.leaderPhone });
+      return res.status(409).json({ error: 'Phone number already registered' });
     }
 
     // Start transaction
@@ -44,8 +74,8 @@ teamsRouter.post('/', async (req, res, next) => {
       const registrationId = `${process.env.REGISTRATION_ID_PREFIX || 'AVH-IDEA'}-${String(teamCount + 1).padStart(4, '0')}`;
       
       const teamResult = await client.query(
-        'INSERT INTO teams (id, registration_id, name, leader_phone) VALUES ($1, $2, $3, $4) RETURNING *',
-        [uuidv4(), registrationId, input.teamName, input.leaderPhone]
+        'INSERT INTO teams (id, registration_id, name, leader_phone, ip_address, user_agent) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+        [uuidv4(), registrationId, input.teamName, input.leaderPhone, req.ip || 'unknown', req.get('user-agent') || 'unknown']
       );
       
       const team = teamResult.rows[0];
@@ -60,12 +90,19 @@ teamsRouter.post('/', async (req, res, next) => {
       }
 
       // Log activity
-      await client.query(
-        'INSERT INTO activity (id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
-        [uuidv4(), 'team_registered', 'team', team.id, JSON.stringify({ teamName: input.teamName })]
-      );
+      await logActivity(client, 'team_registered', 'team', team.id, {
+        teamName: input.teamName,
+        memberCount: input.members.length,
+        ip: req.ip || 'unknown',
+      });
 
       await client.query('COMMIT');
+
+      logger.info('Team registered successfully', {
+        teamId: team.id,
+        registrationId: team.registration_id,
+        duration: Date.now() - startTime,
+      });
 
       res.status(201).json({
         teamId: team.id,
@@ -80,20 +117,28 @@ teamsRouter.post('/', async (req, res, next) => {
     }
   } catch (err) {
     if (err instanceof z.ZodError) {
+      logger.warn('Validation error in team registration', { errors: err.errors });
       return res.status(400).json({
         error: 'Validation failed',
-        details: err.errors,
+        details: err.errors.map(e => ({ path: e.path.join('.'), message: e.message })),
       });
     }
     next(err);
   }
 });
 
-// GET /api/teams - List all teams
+// GET /api/teams - List all teams (Phase 2: Pagination)
 teamsRouter.get('/', async (req, res, next) => {
   const pool = req.app.locals.pool;
+  const { page = 1, limit = 50, sort = 'created_at', order = 'DESC' } = req.query;
   
   try {
+    const pageNum = Math.max(1, parseInt(page, 10));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10)));
+    const offset = (pageNum - 1) * limitNum;
+    const validOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+    const validSort = ['created_at', 'name', 'registration_id'].includes(sort) ? sort : 'created_at';
+
     const result = await pool.query(`
       SELECT 
         t.id,
@@ -110,14 +155,24 @@ teamsRouter.get('/', async (req, res, next) => {
           'isLeader', m.is_leader
         ) ORDER BY m.is_leader DESC) as members
       FROM teams t
-      LEFT JOIN members m ON t.id = m.team_id
+      LEFT JOIN members m ON t.id = m.team_id AND m.deleted_at IS NULL
+      WHERE t.deleted_at IS NULL
       GROUP BY t.id
-      ORDER BY t.created_at DESC
-    `);
+      ORDER BY t.${validSort} ${validOrder}
+      LIMIT $1 OFFSET $2
+    `, [limitNum, offset]);
+
+    const countResult = await pool.query('SELECT COUNT(*) FROM teams WHERE deleted_at IS NULL');
+    const totalCount = parseInt(countResult.rows[0].count, 10);
 
     res.json({
       teams: result.rows,
-      count: result.rows.length,
+      pagination: {
+        current: pageNum,
+        limit: limitNum,
+        total: totalCount,
+        pages: Math.ceil(totalCount / limitNum),
+      },
     });
   } catch (err) {
     next(err);
@@ -146,8 +201,8 @@ teamsRouter.get('/:id', async (req, res, next) => {
           'isLeader', m.is_leader
         ) ORDER BY m.is_leader DESC) as members
       FROM teams t
-      LEFT JOIN members m ON t.id = m.team_id
-      WHERE t.id = $1
+      LEFT JOIN members m ON t.id = m.team_id AND m.deleted_at IS NULL
+      WHERE t.id = $1 AND t.deleted_at IS NULL
       GROUP BY t.id
     `, [id]);
 
@@ -161,12 +216,132 @@ teamsRouter.get('/:id', async (req, res, next) => {
   }
 });
 
+// PUT /api/teams/:id - Update team (Phase 2)
+teamsRouter.put('/:id', verifyAdminToken, async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  const { id } = req.params;
+  
+  try {
+    logger.info('Team update request', { teamId: id, adminId: req.admin.id });
+    const input = UpdateTeamSchema.parse(req.body);
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Get current team
+      const teamResult = await client.query('SELECT * FROM teams WHERE id = $1 AND deleted_at IS NULL', [id]);
+      if (teamResult.rows.length === 0) {
+        return res.status(404).json({ error: 'Team not found' });
+      }
+
+      const team = teamResult.rows[0];
+      let updated = false;
+
+      // Update team name or phone
+      if (input.teamName || input.leaderPhone) {
+        const newName = input.teamName || team.name;
+        const newPhone = input.leaderPhone || team.leader_phone;
+        
+        await client.query(
+          'UPDATE teams SET name = $1, leader_phone = $2, updated_at = NOW() WHERE id = $3',
+          [newName, newPhone, id]
+        );
+        updated = true;
+      }
+
+      // Update members if provided
+      if (input.members) {
+        await client.query('DELETE FROM members WHERE team_id = $1', [id]);
+        
+        for (let i = 0; i < input.members.length; i++) {
+          const member = input.members[i];
+          await client.query(
+            'INSERT INTO members (id, team_id, name, email, academic_year, branch, is_leader) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+            [uuidv4(), id, member.name, member.email, member.academicYear, member.branch, i === 0]
+          );
+        }
+        updated = true;
+      }
+
+      if (updated) {
+        await logActivity(client, 'team_updated', 'team', id, {
+          changes: { teamName: input.teamName, phone: input.leaderPhone },
+          adminId: req.admin.id,
+        });
+      }
+
+      await client.query('COMMIT');
+
+      logger.info('Team updated successfully', { teamId: id });
+      res.json({ message: 'Team updated successfully' });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Validation failed', details: err.errors });
+    }
+    next(err);
+  }
+});
+
+// DELETE /api/teams/:id - Delete team (Phase 2)
+teamsRouter.delete('/:id', verifyAdminToken, async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  const { id } = req.params;
+  
+  try {
+    logger.info('Team deletion request', { teamId: id, adminId: req.admin.id });
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Get team to verify it exists
+      const teamResult = await client.query('SELECT * FROM teams WHERE id = $1 AND deleted_at IS NULL', [id]);
+      if (teamResult.rows.length === 0) {
+        return res.status(404).json({ error: 'Team not found' });
+      }
+
+      const team = teamResult.rows[0];
+
+      // Soft delete team and members
+      await client.query('UPDATE teams SET deleted_at = NOW() WHERE id = $1', [id]);
+      await client.query('UPDATE members SET deleted_at = NOW() WHERE team_id = $1', [id]);
+      
+      // Delete assignments if any
+      await client.query('DELETE FROM assignments WHERE team_id = $1', [id]);
+
+      await logActivity(client, 'team_deleted', 'team', id, {
+        teamName: team.name,
+        adminId: req.admin.id,
+      });
+
+      await client.query('COMMIT');
+
+      logger.info('Team deleted successfully', { teamId: id });
+      res.json({ message: 'Team deleted successfully' });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/teams/count/all - Get team count
 teamsRouter.get('/count/all', async (req, res, next) => {
   const pool = req.app.locals.pool;
   
   try {
-    const result = await pool.query('SELECT COUNT(*) FROM teams');
+    const result = await pool.query('SELECT COUNT(*) FROM teams WHERE deleted_at IS NULL');
     const count = parseInt(result.rows[0].count, 10);
     const capacity = parseInt(process.env.REGISTRATION_CAPACITY || '100', 10);
 
