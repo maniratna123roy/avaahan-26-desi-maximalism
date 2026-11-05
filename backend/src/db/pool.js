@@ -19,12 +19,11 @@ export function createPool() {
     idleTimeoutMillis: 30000,
     // Set max pool size smaller for Render
     max: 5,
+    // Allow self-signed SSL certificates for Supabase cloud PostgreSQL
+    ssl: {
+      rejectUnauthorized: false,
+    },
   };
-  
-  // Try to force IPv4 if using IPv6 causes issues
-  if (connectionString && !connectionString.includes('sslmode')) {
-    poolConfig.connectionString = connectionString + (connectionString.includes('?') ? '&' : '?') + 'sslmode=require';
-  }
   
   const pool = new Pool(poolConfig);
 
