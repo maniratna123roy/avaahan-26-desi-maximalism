@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { commit, getState, useAppState } from "@/lib/store";
+import { commit, getState, resetBackendData, useAppState } from "@/lib/store";
 import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains, populateMockData } from "@/lib/logic";
 import { exportBackup } from "@/lib/export";
 import { setPasscode, verifyPasscode } from "@/lib/auth";
@@ -51,8 +51,11 @@ function SettingsPage() {
     r.ok ? toast.success("Settings saved.") : toast.error(r.error);
   };
 
-  const doReset = () => {
+  const doReset = async () => {
     const s = getState();
+    if (reset === "registrations" || reset === "full" || reset === "allocations") {
+      await resetBackendData(reset as any);
+    }
     const next = reset === "allocations" ? resetAllocations(s) : reset === "registrations" ? clearRegistrations(s) : reset === "domains" ? resetDomains(s) : fullReset(s, keepIdentity);
     const r = commit(next);
     r.ok ? toast.success("Done.") : toast.error(r.error);

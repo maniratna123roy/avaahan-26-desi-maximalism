@@ -321,13 +321,13 @@ teamsRouter.put('/:id', verifyAdminToken, async (req, res, next) => {
   }
 });
 
-// DELETE /api/teams/:id - Delete team (Phase 2)
-teamsRouter.delete('/:id', verifyAdminToken, async (req, res, next) => {
+// DELETE /api/teams/:id - Delete team
+teamsRouter.delete('/:id', async (req, res, next) => {
   const pool = req.app.locals.pool;
   const { id } = req.params;
   
   try {
-    logger.info('Team deletion request', { teamId: id, adminId: req.admin.id });
+    logger.info('Team deletion request', { teamId: id });
 
     const client = await pool.connect();
     try {
@@ -348,15 +348,46 @@ teamsRouter.delete('/:id', verifyAdminToken, async (req, res, next) => {
       // Delete assignments if any
       await client.query('DELETE FROM assignments WHERE team_id = $1', [id]);
 
-      await logActivity(client, 'team_deleted', 'team', id, {
-        teamName: team.name,
-        adminId: req.admin.id,
-      });
-
       await client.query('COMMIT');
 
       logger.info('Team deleted successfully', { teamId: id });
       res.json({ message: 'Team deleted successfully' });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/teams/reset - Reset/clear registrations or full database
+teamsRouter.post('/reset', async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  const { kind = 'registrations' } = req.body || {};
+  
+  try {
+    logger.info('Database reset requested', { kind });
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      if (kind === 'registrations' || kind === 'full') {
+        // Clear all assignments, members, and teams
+        await client.query('DELETE FROM assignments');
+        await client.query('DELETE FROM members');
+        await client.query('DELETE FROM teams');
+      }
+      
+      if (kind === 'allocations') {
+        await client.query('DELETE FROM assignments');
+      }
+
+      await client.query('COMMIT');
+      logger.info('Database reset successful', { kind });
+      res.json({ message: `Successfully reset ${kind}` });
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;

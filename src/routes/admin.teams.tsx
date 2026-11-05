@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Search, Pencil, Trash2, Eye, X } from "lucide-react";
-import { commit, getState, useAppState } from "@/lib/store";
+import { commit, deleteTeamFromBackend, getState, useAppState } from "@/lib/store";
 import { assignmentByTeam, deleteTeam, editTeam, registrationState, setRegistrationOpen, sortedTeams } from "@/lib/logic";
 import { exportRegistrationCsv } from "@/lib/export";
 import { ConfirmDialog, PageHeader, fmt } from "@/components/admin/AdminUI";
@@ -174,8 +174,11 @@ function TeamsPage() {
             <p>The registration and all member details will be permanently removed. This cannot be undone.</p>
           )
         }
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!del) return;
+          // Delete from Supabase backend
+          await deleteTeamFromBackend(del.id);
+          // Delete from local store
           const r = deleteTeam(getState(), del.id);
           if (!r.ok) { toast.error(r.error); return; }
           const s = commit(r.value);
