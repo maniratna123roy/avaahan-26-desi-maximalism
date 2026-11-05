@@ -49,6 +49,8 @@ export function validateRegistration(
   const members = input.members.map((m) => ({
     name: normaliseSpaces(m.name),
     email: normaliseEmail(m.email),
+    academicYear: normaliseSpaces(m.academicYear),
+    branch: normaliseSpaces(m.branch),
   }));
 
   if (members.length < config.minTeamSize)
