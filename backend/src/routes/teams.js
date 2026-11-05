@@ -102,13 +102,18 @@ teamsRouter.post('/', async (req, res, next) => {
       }
       logger.debug('Members inserted', { count: input.members.length });
 
-      // Log activity
-      await logActivity(client, 'team_registered', 'team', team.id, {
-        teamName: input.teamName,
-        memberCount: input.members.length,
-        ip: req.ip || 'unknown',
-      });
-      logger.debug('Activity logged');
+      // Log activity (non-critical, don't fail if it errors)
+      try {
+        await logActivity(client, 'team_registered', 'team', team.id, {
+          teamName: input.teamName,
+          memberCount: input.members.length,
+          ip: req.ip || 'unknown',
+        });
+        logger.debug('Activity logged');
+      } catch (logErr) {
+        logger.warn('Failed to log activity', { error: logErr.message });
+        // Don't throw - activity logging is non-critical
+      }
 
       await client.query('COMMIT');
       logger.debug('Transaction committed');
