@@ -11,8 +11,8 @@ export const teamsRouter = express.Router();
 const MemberSchema = z.object({
   name: z.string().min(1, 'Name required').max(100).transform(s => s.trim()),
   email: z.string().email('Invalid email').toLowerCase().transform(s => s.trim()),
-  academicYear: z.enum(['1st Year', '2nd Year', '3rd Year', '4th Year'], { errorMap: () => ({ message: 'Invalid academic year' }) }),
-  branch: z.enum(['CSE', 'ECE', 'ME', 'CE', 'EE', 'BT', 'AE'], { errorMap: () => ({ message: 'Invalid branch' }) }),
+  academicYear: z.string().min(1, 'Academic year required').transform(s => s.trim()),
+  branch: z.string().min(1, 'Branch required').transform(s => s.trim()),
 });
 
 const RegisterTeamSchema = z.object({
