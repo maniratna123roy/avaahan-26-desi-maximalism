@@ -201,13 +201,42 @@ function PublicPage() {
                 maxSize={config.maxTeamSize}
                 submitLabel="Submit registration"
                 onSubmit={async (input) => {
-                  const res = registerTeam(getState(), input);
-                  if (!res.ok) return { error: res.error, fieldErrors: res.fieldErrors };
-                  const saved = commit(res.state);
-                  if (!saved.ok) return { error: saved.error };
-                  setDone(res.team);
-                  document.getElementById("register")?.scrollIntoView({ behavior: "smooth" });
-                  return undefined;
+                  try {
+                    // Call backend API
+                    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:10000';
+                    const response = await fetch(`${apiUrl}/api/teams`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(input),
+                    });
+
+                    if (!response.ok) {
+                      const error = await response.json();
+                      if (error.details) {
+                        // Map backend validation errors to frontend format
+                        const fieldErrors: Record<string, string> = {};
+                        error.details.forEach((e: any) => {
+                          fieldErrors[e.path.join('.')] = e.message;
+                        });
+                        return { fieldErrors };
+                      }
+                      return { error: error.error || 'Registration failed' };
+                    }
+
+                    const result = await response.json();
+                    
+                    // Also save locally for offline support
+                    const res = registerTeam(getState(), input);
+                    if (res.ok) {
+                      commit(res.state);
+                    }
+                    
+                    setDone({ ...res.ok ? res.team : { id: '', registrationId: result.registrationId, name: input.teamName, leaderPhone: input.leaderPhone, members: input.members, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } });
+                    document.getElementById("register")?.scrollIntoView({ behavior: "smooth" });
+                    return undefined;
+                  } catch (err) {
+                    return { error: err instanceof Error ? err.message : 'Network error' };
+                  }
                 }}
               />
             )}
