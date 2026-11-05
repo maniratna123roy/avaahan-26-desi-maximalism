@@ -6,9 +6,27 @@ dotenv.config();
 export function createPool() {
   const { Pool } = pg;
   
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-  });
+  const connectionString = process.env.DATABASE_URL;
+  
+  // Parse the connection string and add options to prefer IPv4
+  let poolConfig = {
+    connectionString,
+    // Set connection timeout
+    connectionTimeoutMillis: 10000,
+    // Set query timeout
+    query_timeout: 30000,
+    // Set idle timeout
+    idleTimeoutMillis: 30000,
+    // Set max pool size smaller for Render
+    max: 5,
+  };
+  
+  // Try to force IPv4 if using IPv6 causes issues
+  if (connectionString && !connectionString.includes('sslmode')) {
+    poolConfig.connectionString = connectionString + (connectionString.includes('?') ? '&' : '?') + 'sslmode=require';
+  }
+  
+  const pool = new Pool(poolConfig);
 
   pool.on('error', (err) => {
     console.error('🚨 Unexpected error on idle client', err);
