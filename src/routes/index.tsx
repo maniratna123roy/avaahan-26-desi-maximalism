@@ -203,7 +203,9 @@ function PublicPage() {
                 onSubmit={async (input) => {
                   try {
                     // Call backend API
-                    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:10000';
+                    const { getApiUrl } = await import('@/lib/api');
+                    const apiUrl = getApiUrl();
+                    console.log('Registering team with API URL:', apiUrl);
                     const response = await fetch(`${apiUrl}/api/teams`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
