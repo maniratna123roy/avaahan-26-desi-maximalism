@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { STORAGE_KEYS } from "@/config/event";
-import type { AppState, Result } from "@/types";
+import type { AppState, Result, Team } from "@/types";
 import { createDefaultState, parseState } from "./logic";
+import { getApiUrl } from "./api";
 
 /**
  * Central persistence layer. All reads/writes of application data go through here.
- * Data lives in this browser's localStorage only.
+ * Synced with backend database (Render/Supabase) and backed by localStorage for offline caching.
  */
 
 const SERVER_STATE = createDefaultState("2026-01-01T00:00:00.000Z");
@@ -53,6 +54,45 @@ function readFromStorage() {
   }
 }
 
+export async function syncTeamsFromBackend(): Promise<void> {
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/teams?limit=100`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Array.isArray(data.teams)) {
+      const backendTeams: Team[] = data.teams.map((t: any) => ({
+        id: t.id,
+        registrationId: t.registration_id,
+        name: t.name,
+        leaderPhone: t.leader_phone,
+        createdAt: t.created_at,
+        updatedAt: t.created_at,
+        members: Array.isArray(t.members) ? t.members : [],
+      }));
+
+      // Update state if teams differ
+      const currentIds = new Set(state.teams.map((t) => t.id));
+      const hasChanges = backendTeams.length !== state.teams.length || backendTeams.some((t) => !currentIds.has(t.id));
+      
+      if (hasChanges) {
+        state = {
+          ...state,
+          teams: backendTeams,
+        };
+        try {
+          localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(state));
+        } catch {
+          /* ignore */
+        }
+        emit();
+      }
+    }
+  } catch (e) {
+    console.warn("Could not sync teams from backend:", e);
+  }
+}
+
 export function initStore() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
@@ -64,6 +104,8 @@ export function initStore() {
     }
   });
   emit();
+  // Fetch fresh data from Supabase backend on load
+  syncTeamsFromBackend();
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
