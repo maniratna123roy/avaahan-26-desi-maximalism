@@ -555,104 +555,97 @@ export function fullReset(s: AppState, keepIdentity: boolean, now = new Date().t
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Creates mock teams and domains for testing the lottery */
+/** Creates mock teams (randomly between 50 and 75) and domains for testing */
 export function populateMockData(s: AppState, now = new Date().toISOString()): AppState {
-  // Create 20 mock teams
-  const mockTeamNames = [
-    "Code Crushers",
-    "Digital Ninjas",
-    "The Pixel Pioneers",
-    "Syntax Savants",
-    "Boolean Blasters",
-    "The Algorithm Avengers",
-    "Cloud Coders",
-    "The Debug Dawgs",
-    "Quantum Questers",
-    "The Innovation Incubators",
-    "Velocity Victors",
-    "The Tech Titans",
-    "Byte Builders",
-    "The Genius Gurus",
-    "Circuit Slayers",
-    "The Cosmic Coders",
-    "Nexus Navigators",
-    "The Phoenix Rising",
-    "Stellar Strikers",
-    "The Vortex Vault",
+  const teamPrefixes = [
+    "Code", "Digital", "Pixel", "Syntax", "Boolean", "Algorithm", "Cloud", "Debug", "Quantum", "Nexus",
+    "Velocity", "Tech", "Byte", "Genius", "Circuit", "Cosmic", "Stellar", "Vortex", "Apex", "Binary",
+    "Logic", "Cyber", "Data", "Spark", "Hyper", "Alpha", "Omega", "Neural", "Matrix", "Shadow", "Vector",
+    "Turbo", "Prism", "Glitch", "Echo", "Infinity", "Horizon", "Phantom", "Aero", "Pulse"
   ];
 
-  const mockEmails = [
-    "leader@college.edu",
-    "founder@startup.io",
-    "chief@innovations.com",
-    "head@ideas.org",
-    "boss@tech.co",
-    "captain@team.edu",
-    "lead@creative.io",
-    "primary@vision.org",
-    "main@mission.com",
-    "first@ideation.edu",
-    "top@strategy.io",
-    "master@design.org",
-    "principal@concept.com",
-    "director@planning.edu",
-    "senior@execution.io",
-    "expert@creation.org",
-    "guru@innovation.com",
-    "mentor@growth.edu",
-    "coach@success.io",
-    "trainer@excellence.org",
+  const teamSuffixes = [
+    "Crushers", "Ninjas", "Pioneers", "Savants", "Blasters", "Avengers", "Coders", "Dawgs", "Questers",
+    "Titans", "Builders", "Gurus", "Slayers", "Navigators", "Rising", "Strikers", "Vault", "Hustlers",
+    "Warriors", "Sharks", "Wizards", "Geeks", "Knights", "Legends", "Architects", "Champs", "Minds",
+    "Force", "Squad", "Hackers", "Innovators", "Makers", "Devs", "Commanders", "Dynasty"
   ];
 
-  const memberNames = [
-    ["Aditya Kumar", "Priya Singh", "Rohan Patel"],
-    ["Neha Sharma", "Arjun Verma", "Isha Gupta"],
-    ["Rahul Joshi", "Ananya Mishra", "Vikram Nair"],
-    ["Sophia Khan", "Aryan Desai", "Pooja Reddy"],
-    ["Varun Singh", "Zara Ahmed", "Nikhil Iyer"],
-    ["Divya Kapoor", "Harsh Pandey", "Anjali Roy"],
-    ["Kabir Hassan", "Simran Malik", "Sarthak Bhatt"],
-    ["Ritika Bhat", "Ashish Pillai", "Diya Sharma"],
-    ["Ayush Jain", "Meera Kumari", "Rishi Pandya"],
-    ["Naina Saxena", "Vikrant Sinha", "Karan Malhotra"],
-    ["Aditi Verma", "Siddharth Rao", "Tanvi Chopra"],
-    ["Aman Vats", "Sneha Nair", "Yash Arora"],
-    ["Chitrangada Das", "Vipul Sharma", "Shreya Menon"],
-    ["Dhruv Pandey", "Riya Joshi", "Samir Khan"],
-    ["Esha Sethi", "Arman Hussain", "Tuhin Mukherjee"],
-    ["Farhan Malik", "Upasna Singh", "Vedant Patil"],
-    ["Garima Singh", "Yousuf Ahmed", "Zainab Patel"],
-    ["Hari Kumar", "Aishwarya Tiwari", "Abhishek Nair"],
-    ["Isha Reddy", "Bhavesh Verma", "Celeste Mascarenhas"],
-    ["Jaleel Shaikh", "Critika Roy", "Danish Siddiqui"],
+  const firstNames = [
+    "Aditya", "Priya", "Rohan", "Neha", "Arjun", "Isha", "Rahul", "Ananya", "Vikram", "Sophia",
+    "Aryan", "Pooja", "Varun", "Zara", "Nikhil", "Divya", "Harsh", "Anjali", "Kabir", "Simran",
+    "Sarthak", "Ritika", "Ashish", "Diya", "Ayush", "Meera", "Rishi", "Naina", "Vikrant", "Karan",
+    "Aditi", "Siddharth", "Tanvi", "Aman", "Sneha", "Yash", "Chitrangada", "Vipul", "Shreya", "Dhruv",
+    "Riya", "Samir", "Esha", "Arman", "Tuhin", "Farhan", "Upasna", "Vedant", "Garima", "Yousuf",
+    "Zainab", "Hari", "Aishwarya", "Abhishek", "Bhavesh", "Celeste", "Jaleel", "Danish", "Manish", "Kavya"
+  ];
+
+  const lastNames = [
+    "Kumar", "Singh", "Patel", "Sharma", "Verma", "Gupta", "Joshi", "Mishra", "Nair", "Khan",
+    "Desai", "Reddy", "Iyer", "Kapoor", "Pandey", "Roy", "Hassan", "Malik", "Bhatt", "Pillai",
+    "Jain", "Kumari", "Pandya", "Saxena", "Sinha", "Malhotra", "Rao", "Chopra", "Vats", "Arora",
+    "Das", "Menon", "Sethi", "Mukherjee", "Patil", "Ahmed", "Tiwari", "Mascarenhas", "Shaikh", "Siddiqui"
   ];
 
   const academicYears = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
-  const branches = ["CSE", "ECE", "ME", "CE", "EE", "IT", "BT"];
+  const branches = ["CSE", "ECE", "ME", "CE", "EE", "IT", "BT", "AI/ML", "Cyber Security"];
+
+  // Random number between 50 and 75
+  const count = Math.floor(Math.random() * (75 - 50 + 1)) + 50;
+
+  const usedNames = new Set<string>();
+  const generateUniqueTeamName = (i: number): string => {
+    let name = `${teamPrefixes[i % teamPrefixes.length]} ${teamSuffixes[Math.floor(Math.random() * teamSuffixes.length)]}`;
+    let attempt = 1;
+    while (usedNames.has(name)) {
+      name = `${teamPrefixes[Math.floor(Math.random() * teamPrefixes.length)]} ${teamSuffixes[Math.floor(Math.random() * teamSuffixes.length)]} ${attempt > 1 ? attempt : ""}`.trim();
+      attempt++;
+    }
+    usedNames.add(name);
+    return name;
+  };
 
   let seq = s.registrationSequence;
-  const teams: Team[] = mockTeamNames.map((name, i) => {
+  const teams: Team[] = [];
+
+  for (let i = 0; i < count; i++) {
     seq++;
-    const now = new Date().toISOString();
-    return {
-      id: uid("team"),
-      registrationId: `${s.config.registrationIdPrefix}-${String(seq).padStart(4, "0")}`,
-      name,
-      leaderPhone: `+91 ${String(Math.floor(Math.random() * 9000000000) + 1000000000).slice(0, 10)}`,
-      members: memberNames[i].map((memberName, j) => ({
+    const teamName = generateUniqueTeamName(i);
+    const memberCount = Math.random() > 0.4 ? 3 : 2; // 2 or 3 members
+    const teamMembers = [];
+
+    for (let m = 0; m < memberCount; m++) {
+      const fName = firstNames[Math.floor(Math.random() * firstNames.length)];
+      const lName = lastNames[Math.floor(Math.random() * lastNames.length)];
+      const fullName = `${fName} ${lName}`;
+      teamMembers.push({
         id: uid("mem"),
-        name: memberName,
-        email: `${memberName.toLowerCase().replace(/\s+/g, ".")}${j === 0 ? "@college" : `+${i}-${j}@college`}.edu`,
+        name: fullName,
+        email: `${fName.toLowerCase()}.${lName.toLowerCase()}${seq}.${m}@college.edu`,
         academicYear: academicYears[Math.floor(Math.random() * academicYears.length)],
         branch: branches[Math.floor(Math.random() * branches.length)],
-        isLeader: j === 0,
-      })),
+        isLeader: m === 0,
+      });
+    }
+
+    // Assign mock PPT links to about 70% of the teams
+    const hasPpt = Math.random() < 0.7;
+    const pptLink = hasPpt ? `https://drive.google.com/file/d/demo-${seq}/view` : undefined;
+
+    teams.push({
+      id: uid("team"),
+      registrationId: `${s.config.registrationIdPrefix}-${String(seq).padStart(4, "0")}`,
+      name: teamName,
+      leaderPhone: `+91 ${String(Math.floor(Math.random() * 9000000000) + 1000000000)}`,
+      members: teamMembers,
+      pptLink,
+      pptSubmittedAt: hasPpt ? now : undefined,
       createdAt: now,
       updatedAt: now,
-    };
-  });
+    });
+  }
 
-  // Create 10 mock domains (replacing defaults)
+  // Create 10 standard domains if not present or replace
   const mockDomainNames = [
     "Web Development",
     "Mobile Apps",
@@ -671,7 +664,7 @@ export function populateMockData(s: AppState, now = new Date().toISOString()): A
     name,
     description: `Innovation track focused on ${name.toLowerCase()}`,
     order: i + 1,
-    capacity: s.config.teamsPerDomain,
+    capacity: 2,
     active: true,
     createdAt: now,
     updatedAt: now,
@@ -686,7 +679,7 @@ export function populateMockData(s: AppState, now = new Date().toISOString()): A
       {
         id: uid("act"),
         type: "data_reset",
-        description: "Mock data populated for lottery testing (20 teams, 10 domains).",
+        description: `Mock data populated with ${count} teams across 10 domains.`,
         timestamp: now,
       },
     ],

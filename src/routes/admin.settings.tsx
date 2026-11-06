@@ -142,9 +142,11 @@ function SettingsPage() {
             const s = getState();
             const next = populateMockData(s);
             const r = commit(next);
-            r.ok ? toast.success("Populated 20 mock teams and 10 domains! Ready to test the lottery.") : toast.error(r.error);
-          }}>Populate mock data (20 teams, 10 domains)</Button>
-          <p className="w-full text-xs text-muted-foreground">Creates test data for lottery demos. Can be cleared from Danger zone.</p>
+            r.ok
+              ? toast.success(`Populated ${next.teams.length} mock teams across 10 domains! Ready for testing.`)
+              : toast.error(r.error);
+          }}>Populate mock data (50–75 teams)</Button>
+          <p className="w-full text-xs text-muted-foreground">Generates a realistic test dataset of 50 to 75 teams with members, branches, and PPT links.</p>
         </div>
       </section>
 
