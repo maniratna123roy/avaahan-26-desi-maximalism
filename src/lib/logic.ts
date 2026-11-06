@@ -316,11 +316,11 @@ export function drawSizeFor(s: AppState, domainId: string): number {
   
   if (eligible.length === 0 || activeDoms.length === 0) return 0;
   
-  // Calculate fair distribution: divide total teams by number of domains
-  // Each domain gets at least Math.floor(total/domains) teams
-  // Remaining teams are distributed to first few domains
-  const basePerDomain = Math.floor(eligible.length / activeDoms.length);
-  const remainder = eligible.length % activeDoms.length;
+  // Calculate fair distribution based on TOTAL teams, not remaining
+  // This ensures all teams get allocated across all domains
+  const totalTeams = sortedTeams(s).length; // Use total teams, not just eligible
+  const basePerDomain = Math.floor(totalTeams / activeDoms.length);
+  const remainder = totalTeams % activeDoms.length;
   
   // Find how many teams this domain has already
   const domainAssignments = s.assignments.filter(
@@ -336,7 +336,7 @@ export function drawSizeFor(s: AppState, domainId: string): number {
   // Return how many more this domain needs
   const needed = Math.max(0, targetForThisDomain - alreadyAssigned);
   
-  // But don't draw more than what's available
+  // But don't draw more than what's available in the eligible pool
   return Math.min(needed, eligible.length);
 }
 
