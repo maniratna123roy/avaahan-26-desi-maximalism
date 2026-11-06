@@ -97,6 +97,8 @@ export async function syncTeamsFromBackend(): Promise<void> {
         createdAt: t.created_at,
         updatedAt: t.created_at,
         members: Array.isArray(t.members) ? t.members : [],
+        pptLink: t.ppt_link || undefined,
+        pptSubmittedAt: t.ppt_submitted_at || undefined,
       }));
 
       // Update state if teams differ

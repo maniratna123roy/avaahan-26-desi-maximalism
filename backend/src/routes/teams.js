@@ -187,6 +187,8 @@ teamsRouter.get('/', async (req, res, next) => {
         t.name,
         t.leader_phone,
         t.created_at,
+        t.ppt_link,
+        t.ppt_submitted_at,
         json_agg(json_build_object(
           'id', m.id,
           'name', m.name,
@@ -233,6 +235,8 @@ teamsRouter.get('/:id', async (req, res, next) => {
         t.name,
         t.leader_phone,
         t.created_at,
+        t.ppt_link,
+        t.ppt_submitted_at,
         json_agg(json_build_object(
           'id', m.id,
           'name', m.name,
