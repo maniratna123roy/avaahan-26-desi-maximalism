@@ -127,12 +127,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           <Button variant="outline" size="sm" className="lg:hidden" onClick={onLogout}><LogOut /></Button>
         </div>
         <main className="flex-1 px-4 py-8 lg:px-10">
-          {msgs.length > 0 && (
-            <div role="alert" className="brut-sm mb-6 bg-destructive p-4 text-sm text-destructive-foreground">
-              <p className="font-bold uppercase">Data loading notices</p>
-              <ul className="mt-1 list-disc pl-5">{msgs.map((m, i) => <li key={i}>{m}</li>)}</ul>
-            </div>
-          )}
           {loaded ? <Outlet /> : <p className="text-muted-foreground">Loading data…</p>}
         </main>
       </div>
