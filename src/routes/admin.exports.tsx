@@ -53,13 +53,21 @@ function ExportsPage() {
           <p className="text-sm mt-2 text-ink/90">
             Complete dataset of all {app.teams.length} registered teams with their allocated domain, PPT submission link, and contact details.
           </p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button
               variant="ink"
               disabled={!!busy || !app.teams.length}
               onClick={() => run("prelim", () => exportPreliminaryCsv(app))}
             >
-              <Download className="size-4 mr-1.5" /> Download Preliminary CSV
+              <Download className="size-4 mr-1.5" /> Download CSV
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!!busy || !app.teams.length}
+              onClick={() => run("prelim-pdf", () => exportPdf(app))}
+              className="border-2 border-ink"
+            >
+              <FileText className="size-4 mr-1.5" /> Download PDF
             </Button>
           </div>
         </div>
@@ -70,25 +78,35 @@ function ExportsPage() {
           <p className="text-sm mt-2 text-cream/90">
             Dataset of the {finalistsCount} selected finalists (2 per domain) with domain slot, PPT link, and team details for judges.
           </p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button
               variant="cream"
               disabled={!!busy || finalistsCount === 0}
               onClick={() => run("finale", () => exportFinaleCsv(app))}
               className="text-ink font-bold"
             >
-              <Trophy className="size-4 mr-1.5" /> Download Finale CSV ({finalistsCount} Finalists)
+              <Trophy className="size-4 mr-1.5" /> Download CSV ({finalistsCount})
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!!busy || finalistsCount === 0}
+              onClick={() => run("finale-pdf", () => exportPdf(app))}
+              className="border-2 border-cream text-cream hover:bg-cream hover:text-ink"
+            >
+              <FileText className="size-4 mr-1.5" /> Download PDF
             </Button>
           </div>
+          {finalistsCount === 0 && (
+            <p className="text-xs text-cream/70 mt-2">
+              ⓘ Select finalists in Teams tab to enable finale exports
+            </p>
+          )}
         </div>
       </div>
 
-      <h2 className="font-hero text-3xl mb-4">Standard Reports & Formats</h2>
+      <h2 className="font-hero text-3xl mb-4">Additional Export Formats</h2>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <Card icon={FileText} title="PDF" tone="bg-ink text-cream" text="Formatted A4 document with logo, summary, domain-wise and team-wise tables, and page numbers.">
-          <Button disabled={!!busy} onClick={() => run("pdf", () => exportPdf(app))}>{busy === "pdf" ? "Generating…" : final ? "Download final PDF" : "Download provisional PDF"}</Button>
-        </Card>
         <Card icon={FileType} title="Word (DOCX)" tone="bg-indigo text-cream" text="Editable Word document with heading styles, real tables, header, footer and page numbers.">
           <Button disabled={!!busy} onClick={() => run("docx", () => exportDocx(app))}>{busy === "docx" ? "Generating…" : final ? "Download final DOCX" : "Download provisional DOCX"}</Button>
         </Card>
