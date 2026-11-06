@@ -66,12 +66,33 @@ app.get('/api/health', health);
 // Diagnostic endpoint (temporary for debugging)
 app.get('/api/diagnostic', async (req, res) => {
   const pool = req.app.locals.pool;
+  
+  // Parse DATABASE_URL to extract connection details
+  let dbHost = 'unknown';
+  let dbPort = 'unknown';
+  let isPooler = false;
+  
+  if (process.env.DATABASE_URL) {
+    try {
+      const url = new URL(process.env.DATABASE_URL);
+      dbHost = url.hostname;
+      dbPort = url.port || '5432';
+      isPooler = url.searchParams.has('pgbouncer') || dbPort === '6543';
+    } catch (e) {
+      // Invalid URL format
+    }
+  }
+  
   const diagnostics = {
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV,
     port: process.env.PORT,
     databaseUrl: process.env.DATABASE_URL ? `${process.env.DATABASE_URL.substring(0, 30)}...` : 'MISSING',
     databaseUrlLength: process.env.DATABASE_URL ? process.env.DATABASE_URL.length : 0,
+    databaseHost: dbHost,
+    databasePort: dbPort,
+    usingConnectionPooler: isPooler,
+    note: isPooler ? 'Using Supabase connection pooler (recommended)' : 'Direct connection - consider using port 6543 pooler if issues occur',
     registrationCapacity: process.env.REGISTRATION_CAPACITY,
   };
 
@@ -125,6 +146,7 @@ app.get('/api/diagnostic', async (req, res) => {
 app.use('/api/teams', teamsRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/assignments', assignmentsRouter);
+app.use('/api/allocations', assignmentsRouter); // Alias for frontend compatibility
 app.use('/api/domains', domainsRouter);
 app.use('/api/reporting', reportingRouter);
 

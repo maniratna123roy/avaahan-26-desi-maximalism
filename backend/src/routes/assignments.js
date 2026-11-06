@@ -5,6 +5,84 @@ import { logger, logActivity } from '../utils/logger.js';
 
 export const assignmentsRouter = express.Router();
 
+// POST /api/allocations/sync - Sync allocations from frontend to database
+// This endpoint receives confirmed allocations from the frontend lottery system
+// and ensures they are saved to the database
+assignmentsRouter.post('/sync', async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  
+  try {
+    const { allocations } = req.body;
+    
+    if (!Array.isArray(allocations)) {
+      return res.status(400).json({ error: 'allocations must be an array' });
+    }
+    
+    logger.info('Syncing allocations from frontend', { count: allocations.length });
+    
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      // Clear existing assignments (we'll replace them with the current confirmed state)
+      await client.query('DELETE FROM assignments');
+      
+      // Insert all confirmed allocations
+      for (const alloc of allocations) {
+        const { teamId, domainId, domainLabel, confirmedAt } = alloc;
+        
+        // Verify team exists
+        const teamCheck = await client.query('SELECT id FROM teams WHERE id = $1', [teamId]);
+        if (teamCheck.rows.length === 0) {
+          logger.warn('Team not found during sync, skipping', { teamId });
+          continue;
+        }
+        
+        // Verify domain exists (or create it if it doesn't)
+        let domainResult = await client.query('SELECT id FROM domains WHERE id = $1', [domainId]);
+        if (domainResult.rows.length === 0) {
+          // Create domain if it doesn't exist
+          await client.query(
+            'INSERT INTO domains (id, name, capacity) VALUES ($1, $2, 10) ON CONFLICT (id) DO NOTHING',
+            [domainId, domainLabel || 'Unknown Domain']
+          );
+        }
+        
+        // Insert assignment
+        await client.query(
+          `INSERT INTO assignments (id, team_id, domain_id, confirmed, confirmed_at, completed) 
+           VALUES ($1, $2, $3, true, $4, true)
+           ON CONFLICT (team_id, domain_id) DO UPDATE
+           SET confirmed = true, confirmed_at = $4, completed = true`,
+          [uuidv4(), teamId, domainId, confirmedAt || new Date().toISOString()]
+        );
+      }
+      
+      await logActivity(client, 'allocations_synced', 'lottery', 'sync_' + Date.now(), {
+        count: allocations.length,
+        source: 'frontend',
+      });
+      
+      await client.query('COMMIT');
+      
+      logger.info('Allocations synced successfully', { count: allocations.length });
+      
+      res.json({
+        message: 'Allocations synced successfully',
+        count: allocations.length,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Phase 4: Draw lottery with duplicate prevention
 assignmentsRouter.post('/draw', verifyAdminToken, verifyAdminRole(['admin', 'super-admin']), async (req, res, next) => {
   const pool = req.app.locals.pool;
