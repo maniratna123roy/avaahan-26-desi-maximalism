@@ -80,9 +80,18 @@ teamsRouter.post('/', async (req, res, next) => {
       await client.query('BEGIN');
       logger.debug('Transaction began');
 
-      // Create team
-      const registrationId = `${process.env.REGISTRATION_ID_PREFIX || 'AVH-IDEA'}-${String(teamCount + 1).padStart(4, '0')}`;
-      logger.debug('Registration ID generated', { registrationId });
+      // Generate registration ID using database sequence to prevent race conditions
+      // Create sequence if it doesn't exist
+      await client.query(`
+        CREATE SEQUENCE IF NOT EXISTS team_registration_seq START 1;
+      `);
+      
+      // Get next sequence number atomically
+      const seqResult = await client.query(`SELECT nextval('team_registration_seq') as seq`);
+      const sequenceNum = parseInt(seqResult.rows[0].seq, 10);
+      
+      const registrationId = `${process.env.REGISTRATION_ID_PREFIX || 'AVH-IDEA'}-${String(sequenceNum).padStart(4, '0')}`;
+      logger.debug('Registration ID generated from sequence', { registrationId, sequenceNum });
       
       const teamResult = await client.query(
         'INSERT INTO teams (id, registration_id, name, leader_phone, ip_address, user_agent) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
