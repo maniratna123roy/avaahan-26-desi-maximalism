@@ -155,8 +155,8 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
       </div>
 
       {result?.error && (
-        <div className="brut-sm flex items-start gap-3 bg-destructive/10 border-2 border-destructive p-4 text-destructive">
-          <AlertCircle className="size-5 shrink-0 mt-0.5" />
+        <div className="brut-sm flex items-start gap-3 bg-red-50 border-2 border-red-600 p-4 text-red-900">
+          <AlertCircle className="size-5 shrink-0 mt-0.5 text-red-600" />
           <div>
             <p className="font-bold text-sm">Submission failed</p>
             <p className="text-sm mt-1">{result.error}</p>
@@ -165,8 +165,8 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
       )}
 
       {result?.success && (
-        <div className="brut-sm flex items-start gap-3 bg-success/10 border-2 border-success p-4 text-success">
-          <CheckCircle className="size-5 shrink-0 mt-0.5" />
+        <div className="brut-sm flex items-start gap-3 bg-green-50 border-2 border-green-600 p-4 text-green-900">
+          <CheckCircle className="size-5 shrink-0 mt-0.5 text-green-600" />
           <div>
             <p className="font-bold text-sm">PPT submitted successfully!</p>
             <p className="text-sm mt-1">Your presentation link has been recorded. You can update it anytime using this form.</p>
