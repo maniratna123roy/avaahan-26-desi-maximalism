@@ -9,6 +9,7 @@ import { adminRouter } from './routes/admin.js';
 import { assignmentsRouter } from './routes/assignments.js';
 import { domainsRouter } from './routes/domains.js';
 import { reportingRouter } from './routes/reporting.js';
+import { settingsRouter } from './routes/settings.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { logger } from './utils/logger.js';
 import { createRateLimiter } from './middleware/rateLimiter.js';
@@ -149,6 +150,7 @@ app.use('/api/assignments', assignmentsRouter);
 app.use('/api/allocations', assignmentsRouter); // Alias for frontend compatibility
 app.use('/api/domains', domainsRouter);
 app.use('/api/reporting', reportingRouter);
+app.use('/api/settings', settingsRouter);
 
 // 404 handler
 app.use((req, res) => {

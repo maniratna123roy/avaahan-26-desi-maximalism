@@ -120,6 +120,26 @@ export async function migrate() {
       CREATE INDEX IF NOT EXISTS idx_activity_entity ON activity(entity_type, entity_id);
     `);
 
+    // Settings table for global application settings
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS settings (
+        id SERIAL PRIMARY KEY,
+        key VARCHAR(255) UNIQUE NOT NULL,
+        value TEXT,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_settings_key ON settings(key);
+    `);
+
+    // Insert default settings
+    await client.query(`
+      INSERT INTO settings (key, value) 
+      VALUES 
+        ('ppt_submission_open', 'false'),
+        ('registration_open', 'true')
+      ON CONFLICT (key) DO NOTHING;
+    `);
+
     await client.query('COMMIT');
     logger.info('Database migrations completed successfully');
 

@@ -121,6 +121,54 @@ export async function syncTeamsFromBackend(): Promise<void> {
   }
 }
 
+export async function syncSettingsFromBackend(): Promise<void> {
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/settings`);
+    if (!res.ok) return;
+    const backendSettings = await res.json();
+    
+    // Update settings from backend
+    const hasChanges = 
+      state.settings.pptSubmissionOpen !== backendSettings.ppt_submission_open ||
+      state.settings.registrationOpen !== backendSettings.registration_open;
+    
+    if (hasChanges) {
+      state = {
+        ...state,
+        settings: {
+          ...state.settings,
+          pptSubmissionOpen: backendSettings.ppt_submission_open || false,
+          registrationOpen: backendSettings.registration_open !== false,
+        },
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(state));
+      } catch {
+        /* ignore */
+      }
+      emit();
+    }
+  } catch (e) {
+    console.warn("Could not sync settings from backend:", e);
+  }
+}
+
+export async function updateBackendSetting(key: string, value: boolean): Promise<boolean> {
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/settings/${key}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value }),
+    });
+    return res.ok;
+  } catch (e) {
+    console.warn("Could not update backend setting:", e);
+    return false;
+  }
+}
+
 export function initStore() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
@@ -134,10 +182,16 @@ export function initStore() {
   emit();
   // Fetch fresh data from Supabase backend on load
   syncTeamsFromBackend();
+  syncSettingsFromBackend();
+  
+  // Poll settings every 30 seconds to keep in sync
+  setInterval(() => {
+    syncSettingsFromBackend();
+  }, 30000);
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
-export function commit(next: AppState): Result {
+export async function commit(next: AppState): Result {
   try {
     localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(next));
   } catch (e) {
@@ -149,6 +203,15 @@ export function commit(next: AppState): Result {
         : "Could not save to browser storage. Nothing was changed.",
     };
   }
+  
+  // Sync PPT submission setting to backend if it changed
+  if (state.settings.pptSubmissionOpen !== next.settings.pptSubmissionOpen) {
+    updateBackendSetting('ppt_submission_open', next.settings.pptSubmissionOpen);
+  }
+  if (state.settings.registrationOpen !== next.settings.registrationOpen) {
+    updateBackendSetting('registration_open', next.settings.registrationOpen);
+  }
+  
   state = next;
   emit();
   return { ok: true, value: undefined };
