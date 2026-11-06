@@ -319,6 +319,11 @@ function PublicPage() {
                   }
 
                   const result = await response.json();
+                  
+                  // Immediately refresh teams data to show updated PPT status
+                  const { syncTeamsFromBackend } = await import('@/lib/store');
+                  syncTeamsFromBackend();
+                  
                   return { success: true };
                 } catch (err) {
                   return { error: err instanceof Error ? err.message : 'Network error' };

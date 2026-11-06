@@ -85,8 +85,12 @@ export async function resetBackendData(kind: 'registrations' | 'allocations' | '
 export async function syncTeamsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
+    console.log('🔄 Syncing teams from backend...');
     const res = await fetch(`${apiUrl}/api/teams?limit=100`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      console.warn('⚠️ Teams sync failed:', res.status);
+      return;
+    }
     const data = await res.json();
     if (data && Array.isArray(data.teams)) {
       const backendTeams: Team[] = data.teams.map((t: any) => ({
@@ -105,7 +109,17 @@ export async function syncTeamsFromBackend(): Promise<void> {
       const currentIds = new Set(state.teams.map((t) => t.id));
       const hasChanges = backendTeams.length !== state.teams.length || backendTeams.some((t) => !currentIds.has(t.id));
       
-      if (hasChanges) {
+      // Also check if PPT links changed
+      const pptChanges = backendTeams.some(bt => {
+        const current = state.teams.find(t => t.id === bt.id);
+        return current && current.pptLink !== bt.pptLink;
+      });
+      
+      if (hasChanges || pptChanges) {
+        console.log('✅ Teams data updated from backend:', {
+          count: backendTeams.length,
+          withPPT: backendTeams.filter(t => t.pptLink).length
+        });
         state = {
           ...state,
           teams: backendTeams,
@@ -116,6 +130,8 @@ export async function syncTeamsFromBackend(): Promise<void> {
           /* ignore */
         }
         emit();
+      } else {
+        console.log('ℹ️ No team changes detected');
       }
     }
   } catch (e) {
@@ -210,6 +226,11 @@ export function initStore() {
   setInterval(() => {
     syncSettingsFromBackend();
   }, 10000);
+  
+  // Poll teams every 30 seconds to keep admin page fresh
+  setInterval(() => {
+    syncTeamsFromBackend();
+  }, 30000);
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
