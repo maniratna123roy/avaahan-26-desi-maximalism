@@ -13,6 +13,7 @@ import { settingsRouter } from './routes/settings.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { logger } from './utils/logger.js';
 import { createRateLimiter } from './middleware/rateLimiter.js';
+import { runStartupMigrations } from './db/startupMigrations.js';
 
 dotenv.config();
 
@@ -24,6 +25,12 @@ const pool = createPool();
 
 // Store pool in app for use in routes
 app.locals.pool = pool;
+
+// Run migrations on startup (for Render free tier without shell access)
+runStartupMigrations(pool).catch(err => {
+  logger.error('Startup migrations failed', { error: err.message });
+  // Don't exit - let app start anyway, migrations might have already run
+});
 
 // Security middleware
 app.use(helmet());
