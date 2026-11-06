@@ -309,11 +309,9 @@ export function setRegistrationOpen(s: AppState, open: boolean, now = new Date()
   };
 }
 
-/** Number of teams a draw for this domain should pick. */
+/** Number of teams a draw for this domain should pick (all eligible). */
 export function drawSizeFor(s: AppState, domainId: string): number {
-  const eligible = eligibleTeams(s).length;
-  if (eligible === 0) return 0;
-  return Math.min(eligible, 2);
+  return eligibleTeams(s).length;
 }
 
 /** Assign a specific team to a domain directly (preliminary allocation) */
