@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { FileText, FileType, Sheet, Database, Trophy, Download } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { integrityIssues } from "@/lib/logic";
-import { exportBackup, exportDocx, exportDomainCsv, exportFinaleCsv, exportPdf, exportPreliminaryCsv, exportRegistrationCsv, exportTeamCsv } from "@/lib/export";
+import { exportBackup, exportDocx, exportDomainCsv, exportFinaleCsv, exportFinalePdf, exportPdf, exportPreliminaryCsv, exportPreliminaryPdf, exportRegistrationCsv, exportTeamCsv } from "@/lib/export";
 import { Notice, PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 
@@ -64,7 +64,7 @@ function ExportsPage() {
             <Button
               variant="outline"
               disabled={!!busy || !app.teams.length}
-              onClick={() => run("prelim-pdf", () => exportPdf(app))}
+              onClick={() => run("prelim-pdf", () => exportPreliminaryPdf(app))}
               className="border-2 border-ink"
             >
               <FileText className="size-4 mr-1.5" /> Download PDF
@@ -90,7 +90,7 @@ function ExportsPage() {
             <Button
               variant="outline"
               disabled={!!busy || finalistsCount === 0}
-              onClick={() => run("finale-pdf", () => exportPdf(app))}
+              onClick={() => run("finale-pdf", () => exportFinalePdf(app))}
               className="border-2 border-cream text-cream hover:bg-cream hover:text-ink"
             >
               <FileText className="size-4 mr-1.5" /> Download PDF
@@ -98,7 +98,7 @@ function ExportsPage() {
           </div>
           {finalistsCount === 0 && (
             <p className="text-xs text-cream/70 mt-2">
-              ⓘ Select finalists in Teams tab to enable finale exports
+              ⓘ Select 2 finalists per domain in Teams tab to enable finale exports
             </p>
           )}
         </div>

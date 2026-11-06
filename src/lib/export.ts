@@ -222,6 +222,201 @@ function heading(s: AppState) {
 
 /* ---------- PDF ---------- */
 
+/** Generate preliminary round PDF with all teams per domain */
+export async function exportPreliminaryPdf(s: AppState) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const M = 48;
+  const p = progress(s);
+  let y = M;
+
+  const logo = await imageDataUrl(EVENT_ASSETS.logo);
+  if (logo) {
+    const h = 44;
+    const w = (logo.w / logo.h) * h;
+    doc.addImage(logo.data, "PNG", M, y, w, h);
+    y += h + 18;
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.setTextColor(30, 20, 20);
+  doc.text(`${s.config.eventName} — Preliminary Round Allocation`, M, y, { maxWidth: W - 2 * M });
+  y += 22;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(90, 70, 60);
+  doc.text([s.config.parentEventName, s.config.organiserName].filter(Boolean).join(" · "), M, y);
+  y += 14;
+  doc.text(`Generated ${new Date().toLocaleString()}`, M, y);
+  y += 20;
+
+  doc.setTextColor(30, 20, 20);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  doc.text(
+    `Teams: ${p.totalTeams}    Domains: ${p.totalDomains}    Confirmed assignments: ${p.confirmed}`,
+    M,
+    y,
+  );
+  y += 18;
+
+  const ink: [number, number, number] = [30, 20, 20];
+  const red: [number, number, number] = [205, 30, 35];
+  
+  // Preliminary: Show domain and ALL allocated teams
+  autoTable(doc, {
+    startY: y,
+    margin: { left: M, right: M, bottom: 50 },
+    head: [["#", "Domain", "Allocated Teams"]],
+    body: domainRows(s).map((d) => [
+      d.no,
+      d.domain + (d.description ? `\n${d.description}` : ""),
+      d.teams.length > 0 
+        ? d.teams.map(t => `${t.name} (${t.reg})`).join('\n') 
+        : "No teams allocated",
+    ]),
+    headStyles: { fillColor: red, textColor: [255, 248, 230], fontStyle: "bold" },
+    styles: { fontSize: 9, cellPadding: 6, lineColor: ink, lineWidth: 0.5 },
+    alternateRowStyles: { fillColor: [252, 245, 228] },
+    columnStyles: { 
+      0: { cellWidth: 26 },
+      1: { cellWidth: 140 },
+      2: { cellWidth: "auto" }
+    },
+  });
+
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("Team-wise allocation", M, M + 10);
+  autoTable(doc, {
+    startY: M + 24,
+    margin: { left: M, right: M, bottom: 50 },
+    head: [["Reg ID", "Team", "Leader", "Size", "Domain"]],
+    body: teamRows(s).map((t) => [t.reg, t.name, t.leader, t.size, t.domain || "Unassigned"]),
+    headStyles: { fillColor: ink, textColor: [255, 220, 90], fontStyle: "bold" },
+    styles: { fontSize: 9.5, cellPadding: 5, lineColor: ink, lineWidth: 0.5 },
+    alternateRowStyles: { fillColor: [252, 245, 228] },
+  });
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8.5);
+    doc.setTextColor(110, 90, 80);
+    doc.setFont("helvetica", "normal");
+    const h = doc.internal.pageSize.getHeight();
+    doc.text(`${s.config.eventName} · ${s.config.parentEventName} · Preliminary Round`, M, h - 24);
+    doc.text(`Page ${i} of ${pages}`, W - M, h - 24, { align: "right" });
+  }
+  doc.save(`${slug(s.config.eventName)}-preliminary-allocation-${stamp()}.pdf`);
+}
+
+/** Generate finale round PDF with only 2 finalists per domain */
+export async function exportFinalePdf(s: AppState) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const M = 48;
+  const p = progress(s);
+  let y = M;
+
+  const logo = await imageDataUrl(EVENT_ASSETS.logo);
+  if (logo) {
+    const h = 44;
+    const w = (logo.w / logo.h) * h;
+    doc.addImage(logo.data, "PNG", M, y, w, h);
+    y += h + 18;
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.setTextColor(30, 20, 20);
+  doc.text(`${s.config.eventName} — Grand Finale Teams`, M, y, { maxWidth: W - 2 * M });
+  y += 22;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(90, 70, 60);
+  doc.text([s.config.parentEventName, s.config.organiserName].filter(Boolean).join(" · "), M, y);
+  y += 14;
+  doc.text(`Generated ${new Date().toLocaleString()}`, M, y);
+  y += 20;
+
+  // Get only finalists
+  const finalists = s.teams.filter(t => t.isFinalist);
+  const finalistsCount = finalists.length;
+
+  doc.setTextColor(30, 20, 20);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  doc.text(
+    `Selected Finalists: ${finalistsCount}    Domains: ${p.totalDomains}    (2 teams per domain)`,
+    M,
+    y,
+  );
+  y += 18;
+
+  const ink: [number, number, number] = [30, 20, 20];
+  const red: [number, number, number] = [205, 30, 35];
+  
+  // Finale: Show only 2 finalists per domain
+  const finaleRows = domainRows(s).map((d) => {
+    // Filter to only show finalist teams
+    const finalistTeams = d.teams.filter(t => {
+      const team = s.teams.find(tm => tm.registrationId === t.reg);
+      return team?.isFinalist;
+    });
+    
+    return [
+      d.no,
+      d.domain + (d.description ? `\n${d.description}` : ""),
+      finalistTeams[0] ? `${finalistTeams[0].name}\n${finalistTeams[0].reg}` : "—",
+      finalistTeams[1] ? `${finalistTeams[1].name}\n${finalistTeams[1].reg}` : "—",
+    ];
+  });
+  
+  autoTable(doc, {
+    startY: y,
+    margin: { left: M, right: M, bottom: 50 },
+    head: [["#", "Domain", "Finalist 1", "Finalist 2"]],
+    body: finaleRows,
+    headStyles: { fillColor: red, textColor: [255, 248, 230], fontStyle: "bold" },
+    styles: { fontSize: 9.5, cellPadding: 6, lineColor: ink, lineWidth: 0.5 },
+    alternateRowStyles: { fillColor: [252, 245, 228] },
+    columnStyles: { 0: { cellWidth: 26 } },
+  });
+
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("Finalist Teams Details", M, M + 10);
+  autoTable(doc, {
+    startY: M + 24,
+    margin: { left: M, right: M, bottom: 50 },
+    head: [["Reg ID", "Team", "Leader", "Size", "Domain"]],
+    body: teamRows(s).filter(t => {
+      const team = s.teams.find(tm => tm.registrationId === t.reg);
+      return team?.isFinalist;
+    }).map((t) => [t.reg, t.name, t.leader, t.size, t.domain || "Unassigned"]),
+    headStyles: { fillColor: ink, textColor: [255, 220, 90], fontStyle: "bold" },
+    styles: { fontSize: 9.5, cellPadding: 5, lineColor: ink, lineWidth: 0.5 },
+    alternateRowStyles: { fillColor: [252, 245, 228] },
+  });
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8.5);
+    doc.setTextColor(110, 90, 80);
+    doc.setFont("helvetica", "normal");
+    const h = doc.internal.pageSize.getHeight();
+    doc.text(`${s.config.eventName} · ${s.config.parentEventName} · Grand Finale`, M, h - 24);
+    doc.text(`Page ${i} of ${pages}`, W - M, h - 24, { align: "right" });
+  }
+  doc.save(`${slug(s.config.eventName)}-finale-teams-${stamp()}.pdf`);
+}
+
+/** @deprecated Use exportPreliminaryPdf or exportFinalePdf instead */
 export async function exportPdf(s: AppState) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
