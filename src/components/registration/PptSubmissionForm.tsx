@@ -155,21 +155,21 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
       </div>
 
       {result?.error && (
-        <div className="brut-sm flex items-start gap-3 bg-red-50 border-2 border-red-600 p-4 text-red-900">
-          <AlertCircle className="size-5 shrink-0 mt-0.5 text-red-600" />
+        <div className="brut-sm flex items-start gap-3 bg-red-100 border-2 border-red-700 p-4" style={{ color: '#7f1d1d' }}>
+          <AlertCircle className="size-5 shrink-0 mt-0.5" style={{ color: '#dc2626' }} />
           <div>
-            <p className="font-bold text-sm">Submission failed</p>
-            <p className="text-sm mt-1">{result.error}</p>
+            <p className="font-bold text-sm" style={{ color: '#7f1d1d' }}>Submission failed</p>
+            <p className="text-sm mt-1" style={{ color: '#7f1d1d' }}>{result.error}</p>
           </div>
         </div>
       )}
 
       {result?.success && (
-        <div className="brut-sm flex items-start gap-3 bg-green-50 border-2 border-green-600 p-4 text-green-900">
-          <CheckCircle className="size-5 shrink-0 mt-0.5 text-green-600" />
+        <div className="brut-sm flex items-start gap-3 bg-green-100 border-2 border-green-700 p-4" style={{ color: '#14532d' }}>
+          <CheckCircle className="size-5 shrink-0 mt-0.5" style={{ color: '#16a34a' }} />
           <div>
-            <p className="font-bold text-sm">PPT submitted successfully!</p>
-            <p className="text-sm mt-1">Your presentation link has been recorded. You can update it anytime using this form.</p>
+            <p className="font-bold text-sm" style={{ color: '#14532d' }}>PPT submitted successfully!</p>
+            <p className="text-sm mt-1" style={{ color: '#14532d' }}>Your presentation link has been recorded. You can update it anytime using this form.</p>
           </div>
         </div>
       )}

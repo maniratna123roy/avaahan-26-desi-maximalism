@@ -173,7 +173,7 @@ export function TeamForm({ initial, minSize, maxSize, submitLabel, disabled, onS
       </fieldset>
 
       {formError && (
-        <p role="alert" className="border-2 border-red-600 bg-red-50 px-4 py-3 text-sm font-bold text-red-900">
+        <p role="alert" className="border-2 border-red-700 bg-red-100 px-4 py-3 text-sm font-bold" style={{ color: '#7f1d1d' }}>
           {formError}
         </p>
       )}

@@ -313,6 +313,31 @@ function TeamsPage() {
                       >
                         <FileUp className="size-3 mr-1" /> {t.pptLink ? "Edit PPT" : "Add PPT"}
                       </Button>
+                      {t.pptLink && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => {
+                            if (confirm(`Delete PPT submission for ${t.name}?`)) {
+                              const res = updateTeamPpt(getState(), t.id, "");
+                              if (!res.ok) {
+                                toast.error(res.error);
+                                return;
+                              }
+                              const saved = commit(res.value);
+                              if (!saved.ok) {
+                                toast.error(saved.error);
+                                return;
+                              }
+                              toast.success(`PPT link removed for ${t.name}.`);
+                            }
+                          }}
+                          title="Delete PPT submission"
+                        >
+                          <Trash2 className="size-3" />
+                        </Button>
+                      )}
                       <Button size="icon" variant="ghost" aria-label={`View ${t.name}`} onClick={() => setView(t)}>
                         <Eye className="size-4" />
                       </Button>
@@ -355,6 +380,19 @@ function TeamsPage() {
               <Button variant="outline" onClick={() => setPptModalTeam(null)}>
                 Cancel
               </Button>
+              {pptModalTeam?.pptLink && (
+                <Button 
+                  variant="destructive" 
+                  onClick={() => {
+                    if (confirm(`Remove PPT submission for ${pptModalTeam.name}?`)) {
+                      setPptUrlInput("");
+                      handleSavePpt();
+                    }
+                  }}
+                >
+                  Clear PPT Link
+                </Button>
+              )}
               <Button variant="vermilion" onClick={handleSavePpt}>
                 Save PPT Submission
               </Button>
