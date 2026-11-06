@@ -54,7 +54,21 @@ function readFromStorage() {
   }
 }
 
-export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
+export async function updateTeamPptBackend(teamId: string, pptLink: string): Promise<boolean> {
+  try {
+    const { getApiUrl } = await import('@/lib/api');
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/teams/${teamId}/ppt`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pptLink: pptLink.trim() }),
+    });
+    return res.ok;
+  } catch (e) {
+    console.warn("Could not update PPT in backend:", e);
+    return false;
+  }
+}
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/teams/${teamId}`, {

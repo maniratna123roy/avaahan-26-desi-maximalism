@@ -522,3 +522,63 @@ teamsRouter.post('/ppt', async (req, res, next) => {
     next(err);
   }
 });
+
+// PUT /api/teams/:id/ppt - Update or delete PPT link (admin only)
+teamsRouter.put('/:id/ppt', async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  const { id } = req.params;
+  const { pptLink } = req.body;
+  
+  try {
+    logger.info('Admin PPT update request', { teamId: id, pptLink: pptLink ? 'updating' : 'deleting' });
+    
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      // Find team
+      const teamResult = await client.query(
+        'SELECT id, registration_id, name FROM teams WHERE id = $1 AND deleted_at IS NULL',
+        [id]
+      );
+      
+      if (teamResult.rows.length === 0) {
+        return res.status(404).json({ error: 'Team not found' });
+      }
+      
+      const team = teamResult.rows[0];
+      
+      // Update PPT link (can be empty string to delete)
+      const pptValue = pptLink ? pptLink.trim() : null;
+      const timestampValue = pptValue ? 'NOW()' : 'NULL';
+      
+      await client.query(
+        `UPDATE teams SET ppt_link = $1, ppt_submitted_at = ${timestampValue}, updated_at = NOW() WHERE id = $2`,
+        [pptValue, team.id]
+      );
+      
+      await logActivity(client, pptValue ? 'ppt_updated' : 'ppt_deleted', 'team', team.id, {
+        registrationId: team.registration_id,
+        pptLink: pptValue,
+      });
+      
+      await client.query('COMMIT');
+      
+      logger.info('PPT link updated by admin', { teamId: team.id, action: pptValue ? 'updated' : 'deleted' });
+      
+      res.json({
+        success: true,
+        message: pptValue ? 'PPT link updated successfully' : 'PPT link removed successfully',
+        teamId: team.id,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+

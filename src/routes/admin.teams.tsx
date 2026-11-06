@@ -116,8 +116,18 @@ function TeamsPage() {
     }
   }
 
-  const handleSavePpt = () => {
+  const handleSavePpt = async () => {
     if (!pptModalTeam) return;
+    
+    // First update backend
+    const { updateTeamPptBackend, syncTeamsFromBackend } = await import('@/lib/store');
+    const backendSuccess = await updateTeamPptBackend(pptModalTeam.id, pptUrlInput);
+    
+    if (!backendSuccess) {
+      toast.error("Failed to update backend. Changes may not persist.");
+    }
+    
+    // Then update local state
     const res = updateTeamPpt(getState(), pptModalTeam.id, pptUrlInput);
     if (!res.ok) {
       toast.error(res.error);
@@ -128,8 +138,12 @@ function TeamsPage() {
       toast.error(saved.error);
       return;
     }
+    
     toast.success(`PPT link ${pptUrlInput.trim() ? "saved" : "cleared"} for ${pptModalTeam.name}.`);
     setPptModalTeam(null);
+    
+    // Refresh teams data from backend
+    setTimeout(() => syncTeamsFromBackend(), 500);
   };
 
   const handleManualAssign = () => {
@@ -318,8 +332,18 @@ function TeamsPage() {
                           size="sm"
                           variant="destructive"
                           className="h-7 px-2 text-xs"
-                          onClick={() => {
+                          onClick={async () => {
                             if (confirm(`Delete PPT submission for ${t.name}?`)) {
+                              // Update backend first
+                              const { updateTeamPptBackend, syncTeamsFromBackend } = await import('@/lib/store');
+                              const backendSuccess = await updateTeamPptBackend(t.id, "");
+                              
+                              if (!backendSuccess) {
+                                toast.error("Failed to delete from backend.");
+                                return;
+                              }
+                              
+                              // Update local state
                               const res = updateTeamPpt(getState(), t.id, "");
                               if (!res.ok) {
                                 toast.error(res.error);
@@ -331,6 +355,9 @@ function TeamsPage() {
                                 return;
                               }
                               toast.success(`PPT link removed for ${t.name}.`);
+                              
+                              // Refresh from backend
+                              setTimeout(() => syncTeamsFromBackend(), 500);
                             }
                           }}
                           title="Delete PPT submission"
