@@ -417,3 +417,95 @@ teamsRouter.get('/count/all', async (req, res, next) => {
     next(err);
   }
 });
+
+// POST /api/teams/ppt - Submit or update PPT link
+teamsRouter.post('/ppt', async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  
+  try {
+    const { registrationId, email, pptLink } = req.body;
+    
+    // Validate required fields
+    if (!registrationId || !email || !pptLink) {
+      return res.status(400).json({ 
+        error: 'Missing required fields. Please provide registrationId, email, and pptLink.' 
+      });
+    }
+    
+    // Validate URL format
+    try {
+      new URL(pptLink);
+    } catch {
+      return res.status(400).json({ error: 'Invalid PPT link URL format' });
+    }
+    
+    logger.info('PPT submission request', { registrationId, email });
+    
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      // Find team by registration ID
+      const teamResult = await client.query(
+        'SELECT id, registration_id FROM teams WHERE registration_id = $1 AND deleted_at IS NULL',
+        [registrationId.toUpperCase()]
+      );
+      
+      if (teamResult.rows.length === 0) {
+        return res.status(404).json({ 
+          error: 'Team not found. Please check your registration ID.' 
+        });
+      }
+      
+      const team = teamResult.rows[0];
+      
+      // Verify email matches a team member (leader)
+      const memberCheck = await client.query(
+        'SELECT id FROM members WHERE team_id = $1 AND email = $2 AND is_leader = true AND deleted_at IS NULL',
+        [team.id, email.toLowerCase()]
+      );
+      
+      if (memberCheck.rows.length === 0) {
+        return res.status(403).json({ 
+          error: 'Email does not match team leader. Please use the leader email provided during registration.' 
+        });
+      }
+      
+      // Update team with PPT link (store in a new column or use metadata)
+      // For now, we'll add a ppt_link column - you may need to run migration
+      await client.query(`
+        ALTER TABLE teams ADD COLUMN IF NOT EXISTS ppt_link TEXT;
+        ALTER TABLE teams ADD COLUMN IF NOT EXISTS ppt_submitted_at TIMESTAMP;
+      `);
+      
+      await client.query(
+        'UPDATE teams SET ppt_link = $1, ppt_submitted_at = NOW(), updated_at = NOW() WHERE id = $2',
+        [pptLink, team.id]
+      );
+      
+      await logActivity(client, 'ppt_submitted', 'team', team.id, {
+        registrationId: team.registration_id,
+        pptLink,
+        submittedBy: email,
+      });
+      
+      await client.query('COMMIT');
+      
+      logger.info('PPT link updated successfully', { teamId: team.id, registrationId: team.registration_id });
+      
+      res.json({
+        success: true,
+        message: 'PPT link submitted successfully',
+        registrationId: team.registration_id,
+        submittedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    next(err);
+  }
+});

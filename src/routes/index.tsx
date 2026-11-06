@@ -5,6 +5,7 @@ import { EVENT_ASSETS } from "@/config/event";
 import { commit, getState, useAppState, useStoreLoaded } from "@/lib/store";
 import { registerTeam, registrationState } from "@/lib/logic";
 import { TeamForm } from "@/components/registration/TeamForm";
+import { PptSubmissionForm } from "@/components/registration/PptSubmissionForm";
 import { Button } from "@/components/ui/button";
 import type { Team } from "@/types";
 import { cn } from "@/lib/utils";
@@ -262,6 +263,67 @@ function PublicPage() {
                 }}
               />
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* PPT Submission Section */}
+      <section id="ppt-submit" className="scroll-mt-12 bg-vermilion pattern-jaali border-t-[3px] border-ink">
+        <div className="band-chevron h-3 border-b-[3px] border-ink" />
+        <div className="mx-auto grid max-w-6xl gap-8 px-3.5 py-12 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
+          <aside className="flex flex-col gap-4 text-cream">
+            <h2 className="font-hero text-4xl sm:text-6xl text-haldi [text-shadow:3px_3px_0_var(--ink)] sm:[text-shadow:4px_4px_0_var(--ink)]">
+              Submit PPT
+            </h2>
+            <p className="text-sm sm:text-base text-cream/95 bg-ink/20 p-4 border-l-4 border-haldi">
+              Already registered? Submit your presentation link here. Your team's PPT will be visible to organizers and judges.
+            </p>
+            <div className="space-y-2 text-sm">
+              <div className="flex items-start gap-2">
+                <span className="brut-sm bg-haldi text-ink px-2 py-1 font-mono text-xs font-bold">1</span>
+                <p>Upload your PPT to Google Drive</p>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="brut-sm bg-haldi text-ink px-2 py-1 font-mono text-xs font-bold">2</span>
+                <p>Set sharing to "Anyone with the link can view"</p>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="brut-sm bg-haldi text-ink px-2 py-1 font-mono text-xs font-bold">3</span>
+                <p>Enter your team code, email, and paste the link</p>
+              </div>
+            </div>
+          </aside>
+
+          <div className="brut-lg bg-cream p-4 sm:p-8">
+            <h3 className="font-hero text-3xl mb-6 text-primary">Presentation Submission</h3>
+            <PptSubmissionForm 
+              onSubmit={async (data) => {
+                try {
+                  const { getApiUrl } = await import('@/lib/api');
+                  const apiUrl = getApiUrl();
+                  const url = `${apiUrl}/api/teams/ppt`;
+                  
+                  const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                  });
+
+                  if (!response.ok) {
+                    let error = { error: 'Submission failed' };
+                    try {
+                      error = await response.json();
+                    } catch {}
+                    return { error: error.error };
+                  }
+
+                  const result = await response.json();
+                  return { success: true };
+                } catch (err) {
+                  return { error: err instanceof Error ? err.message : 'Network error' };
+                }
+              }}
+            />
           </div>
         </div>
       </section>

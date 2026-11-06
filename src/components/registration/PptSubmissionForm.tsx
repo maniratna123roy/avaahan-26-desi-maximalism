@@ -1,0 +1,148 @@
+import { useState } from "react";
+import { Upload, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+
+interface PptSubmissionFormProps {
+  onSubmit: (data: { registrationId: string; email: string; pptLink: string }) => Promise<{ error?: string; success?: boolean }>;
+}
+
+export function PptSubmissionForm({ onSubmit }: PptSubmissionFormProps) {
+  const [registrationId, setRegistrationId] = useState("");
+  const [email, setEmail] = useState("");
+  const [pptLink, setPptLink] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<{ error?: string; success?: boolean } | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setResult(null);
+
+    try {
+      const res = await onSubmit({ registrationId, email, pptLink });
+      setResult(res);
+      
+      if (res.success) {
+        // Clear form on success
+        setRegistrationId("");
+        setEmail("");
+        setPptLink("");
+      }
+    } catch (err) {
+      setResult({ error: err instanceof Error ? err.message : "Submission failed" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="space-y-1.5">
+        <Label htmlFor="ppt-reg-id" className="text-sm font-bold uppercase tracking-wider">
+          Team Registration ID <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="ppt-reg-id"
+          type="text"
+          placeholder="e.g., AV001"
+          value={registrationId}
+          onChange={(e) => setRegistrationId(e.target.value.toUpperCase())}
+          required
+          disabled={submitting}
+          className="font-mono"
+        />
+        <p className="text-xs text-muted-foreground">
+          Enter your team code received during registration
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="ppt-email" className="text-sm font-bold uppercase tracking-wider">
+          Team Leader Email <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="ppt-email"
+          type="email"
+          placeholder="leader@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          disabled={submitting}
+        />
+        <p className="text-xs text-muted-foreground">
+          Must match the email provided during registration
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="ppt-link" className="text-sm font-bold uppercase tracking-wider">
+          PPT Drive Link <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="ppt-link"
+          type="url"
+          placeholder="https://drive.google.com/..."
+          value={pptLink}
+          onChange={(e) => setPptLink(e.target.value)}
+          required
+          disabled={submitting}
+        />
+        <p className="text-xs text-muted-foreground">
+          Share your Google Drive link with "Anyone with the link can view" access
+        </p>
+      </div>
+
+      {result?.error && (
+        <div className="brut-sm flex items-start gap-3 bg-destructive/10 border-2 border-destructive p-4 text-destructive">
+          <AlertCircle className="size-5 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold text-sm">Submission failed</p>
+            <p className="text-sm mt-1">{result.error}</p>
+          </div>
+        </div>
+      )}
+
+      {result?.success && (
+        <div className="brut-sm flex items-start gap-3 bg-success/10 border-2 border-success p-4 text-success">
+          <CheckCircle className="size-5 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold text-sm">PPT submitted successfully!</p>
+            <p className="text-sm mt-1">Your presentation link has been recorded. You can update it anytime using this form.</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-3 pt-2">
+        <Button
+          type="submit"
+          disabled={submitting || !registrationId || !email || !pptLink}
+          className="flex-1"
+        >
+          <Upload className="size-4" />
+          {submitting ? "Submitting..." : "Submit PPT Link"}
+        </Button>
+      </div>
+
+      <div className="brut-sm bg-haldi/20 border-2 border-haldi p-4 text-sm">
+        <p className="font-bold text-xs uppercase tracking-wider mb-2">Important Notes:</p>
+        <ul className="space-y-1 text-xs">
+          <li className="flex gap-2">
+            <span className="text-haldi">•</span>
+            <span>Make sure your Drive link is publicly accessible</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="text-haldi">•</span>
+            <span>You can resubmit to update your PPT link</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="text-haldi">•</span>
+            <span>Your submission will appear in the admin dashboard instantly</span>
+          </li>
+        </ul>
+      </div>
+    </form>
+  );
+}
