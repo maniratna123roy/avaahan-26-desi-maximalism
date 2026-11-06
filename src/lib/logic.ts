@@ -79,9 +79,9 @@ export function domainStats(s: AppState): DomainStat[] {
     .sort((a, b) => a.order - b.order)
     .map((domain) => {
       const assigned = conf.filter((a) => a.domainId === domain.id);
-      const remaining = Math.max(0, domain.capacity - assigned.length);
+      const remaining = Number.MAX_SAFE_INTEGER;
       const status: DomainStatus =
-        assigned.length === 0 ? "pending" : assigned.length >= domain.capacity ? "complete" : "partial";
+        assigned.length === 0 ? "pending" : "complete";
       return { domain, assigned, remaining, status };
     });
 }
@@ -112,13 +112,13 @@ export interface ProgressSummary {
 export function progress(s: AppState): ProgressSummary {
   const stats = domainStats(s).filter((d) => d.domain.active);
   const confirmed = confirmedAssignments(s).length;
-  const requiredSlots = stats.reduce((n, d) => n + d.domain.capacity, 0);
+  const requiredSlots = s.teams.length;
   return {
     totalTeams: s.teams.length,
     totalDomains: stats.length,
-    completedDomains: stats.filter((d) => d.status === "complete").length,
-    partialDomains: stats.filter((d) => d.status === "partial").length,
-    pendingDomains: stats.filter((d) => d.status === "pending").length,
+    completedDomains: stats.filter((d) => d.assigned.length > 0).length,
+    partialDomains: 0,
+    pendingDomains: stats.filter((d) => d.assigned.length === 0).length,
     confirmed,
     requiredSlots,
     remainingSlots: Math.max(0, requiredSlots - confirmed),
@@ -141,8 +141,6 @@ export function integrityIssues(s: AppState): string[] {
   }
   for (const [tid, n] of perTeam) if (n > 1) issues.push(`Team ${tid} is assigned ${n} times.`);
   for (const d of domainStats(s)) {
-    if (d.domain.active && d.assigned.length !== d.domain.capacity)
-      issues.push(`${d.domain.name} has ${d.assigned.length} of ${d.domain.capacity} teams.`);
     if (!d.domain.active && d.assigned.length) issues.push(`Archived ${d.domain.name} still has assignments.`);
   }
   const unassigned = s.teams.filter((t) => !perTeam.has(t.id));
@@ -664,7 +662,7 @@ export function populateMockData(s: AppState, now = new Date().toISOString()): A
     name,
     description: `Innovation track focused on ${name.toLowerCase()}`,
     order: i + 1,
-    capacity: 2,
+    capacity: 999,
     active: true,
     createdAt: now,
     updatedAt: now,

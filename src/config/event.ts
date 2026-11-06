@@ -26,7 +26,7 @@ export const DEFAULT_CONFIG: EventConfig = {
   minTeamSize: 2,
   maxTeamSize: 3,
   domainCount: 10,
-  teamsPerDomain: 2,
+  teamsPerDomain: 999,
   registrationIdPrefix: "AVH-IDEA",
 };
 
