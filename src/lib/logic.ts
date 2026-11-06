@@ -309,9 +309,35 @@ export function setRegistrationOpen(s: AppState, open: boolean, now = new Date()
   };
 }
 
-/** Number of teams a draw for this domain should pick (all eligible). */
+/** Number of teams a draw for this domain should pick (fair distribution). */
 export function drawSizeFor(s: AppState, domainId: string): number {
-  return eligibleTeams(s).length;
+  const eligible = eligibleTeams(s);
+  const activeDoms = activeDomains(s);
+  
+  if (eligible.length === 0 || activeDoms.length === 0) return 0;
+  
+  // Calculate fair distribution: divide total teams by number of domains
+  // Each domain gets at least Math.floor(total/domains) teams
+  // Remaining teams are distributed to first few domains
+  const basePerDomain = Math.floor(eligible.length / activeDoms.length);
+  const remainder = eligible.length % activeDoms.length;
+  
+  // Find how many teams this domain has already
+  const domainAssignments = s.assignments.filter(
+    a => a.domainId === domainId && a.status === 'confirmed'
+  );
+  const alreadyAssigned = domainAssignments.length;
+  
+  // Find domain index to see if it gets an extra team from remainder
+  const domainIndex = activeDoms.findIndex(d => d.id === domainId);
+  const shouldGetExtra = domainIndex < remainder;
+  const targetForThisDomain = basePerDomain + (shouldGetExtra ? 1 : 0);
+  
+  // Return how many more this domain needs
+  const needed = Math.max(0, targetForThisDomain - alreadyAssigned);
+  
+  // But don't draw more than what's available
+  return Math.min(needed, eligible.length);
 }
 
 /** Assign a specific team to a domain directly (preliminary allocation) */
