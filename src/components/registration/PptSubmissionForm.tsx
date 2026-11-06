@@ -1,20 +1,57 @@
-import { useState } from "react";
-import { Upload, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Upload, ExternalLink, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+interface Team {
+  id: string;
+  registrationId: string;
+  name: string;
+}
 
 interface PptSubmissionFormProps {
   onSubmit: (data: { registrationId: string; email: string; pptLink: string }) => Promise<{ error?: string; success?: boolean }>;
+  isOpen: boolean;
 }
 
-export function PptSubmissionForm({ onSubmit }: PptSubmissionFormProps) {
+export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) {
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [loadingTeams, setLoadingTeams] = useState(true);
   const [registrationId, setRegistrationId] = useState("");
   const [email, setEmail] = useState("");
   const [pptLink, setPptLink] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ error?: string; success?: boolean } | null>(null);
+
+  // Fetch teams list on mount
+  useEffect(() => {
+    const fetchTeams = async () => {
+      try {
+        const { getApiUrl } = await import('@/lib/api');
+        const apiUrl = getApiUrl();
+        const response = await fetch(`${apiUrl}/api/teams?limit=1000`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          const teamsList: Team[] = data.teams.map((t: any) => ({
+            id: t.id,
+            registrationId: t.registration_id,
+            name: t.name,
+          }));
+          setTeams(teamsList.sort((a, b) => a.registrationId.localeCompare(b.registrationId)));
+        }
+      } catch (err) {
+        console.error('Failed to fetch teams:', err);
+      } finally {
+        setLoadingTeams(false);
+      }
+    };
+    
+    fetchTeams();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,24 +75,46 @@ export function PptSubmissionForm({ onSubmit }: PptSubmissionFormProps) {
     }
   };
 
+  // Check if submission window is closed
+  if (!isOpen) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16 text-center">
+        <AlertCircle className="size-12 text-muted-foreground" />
+        <h3 className="font-hero text-4xl text-primary">Submission Window Closed</h3>
+        <p className="max-w-sm text-muted-foreground">
+          PPT submission is currently closed. Please check back later or contact the organizers for more information.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-1.5">
-        <Label htmlFor="ppt-reg-id" className="text-sm font-bold uppercase tracking-wider">
-          Team Registration ID <span className="text-destructive">*</span>
+        <Label htmlFor="ppt-team-select" className="text-sm font-bold uppercase tracking-wider">
+          Select Your Team <span className="text-destructive">*</span>
         </Label>
-        <Input
-          id="ppt-reg-id"
-          type="text"
-          placeholder="e.g., AV001"
-          value={registrationId}
-          onChange={(e) => setRegistrationId(e.target.value.toUpperCase())}
-          required
-          disabled={submitting}
-          className="font-mono"
-        />
+        {loadingTeams ? (
+          <div className="flex items-center gap-2 p-3 border-2 border-input rounded-md">
+            <Loader2 className="size-4 animate-spin" />
+            <span className="text-sm text-muted-foreground">Loading teams...</span>
+          </div>
+        ) : (
+          <Select value={registrationId} onValueChange={setRegistrationId} disabled={submitting}>
+            <SelectTrigger id="ppt-team-select" className="font-mono">
+              <SelectValue placeholder="Choose your team" />
+            </SelectTrigger>
+            <SelectContent>
+              {teams.map((team) => (
+                <SelectItem key={team.id} value={team.registrationId} className="font-mono">
+                  {team.registrationId} - {team.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <p className="text-xs text-muted-foreground">
-          Enter your team code received during registration
+          Select your team from the dropdown list
         </p>
       </div>
 

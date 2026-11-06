@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { commit, getState, resetBackendData, useAppState } from "@/lib/store";
-import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains, populateMockData } from "@/lib/logic";
+import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains, populateMockData, setPptSubmissionOpen } from "@/lib/logic";
 import { exportBackup } from "@/lib/export";
 import { setPasscode, verifyPasscode } from "@/lib/auth";
 import { ConfirmDialog, Notice, PageHeader } from "@/components/admin/AdminUI";
@@ -89,6 +89,39 @@ function SettingsPage() {
   return (
     <div className="space-y-12">
       <PageHeader kicker="Configuration & data" title="Settings" />
+
+      {/* PPT Submission Window Control */}
+      <section>
+        <h2 className="font-hero mb-4 text-4xl">PPT Submission</h2>
+        <div className="brut bg-card p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <h3 className="font-bold text-lg mb-1">Submission Window</h3>
+              <p className="text-sm text-muted-foreground">
+                Control when teams can submit their presentation links through the public form.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={`px-3 py-1.5 text-sm font-bold uppercase rounded ${app.settings.pptSubmissionOpen ? 'bg-success text-success-foreground' : 'bg-muted text-muted-foreground'}`}>
+                {app.settings.pptSubmissionOpen ? "Open" : "Closed"}
+              </span>
+              <Button
+                variant={app.settings.pptSubmissionOpen ? "destructive" : "default"}
+                onClick={() => {
+                  const next = setPptSubmissionOpen(getState(), !app.settings.pptSubmissionOpen);
+                  const r = commit(next);
+                  r.ok ? toast.success(`PPT submission ${app.settings.pptSubmissionOpen ? "closed" : "opened"}.`) : toast.error(r.error);
+                }}
+              >
+                {app.settings.pptSubmissionOpen ? "Close Submission" : "Open Submission"}
+              </Button>
+            </div>
+          </div>
+          <Notice className="mt-4">
+            When closed, teams will see a message that submissions are not currently accepted. Open this when you're ready to collect presentations.
+          </Notice>
+        </div>
+      </section>
 
       <section>
         <h2 className="font-hero mb-4 text-4xl">Event identity</h2>

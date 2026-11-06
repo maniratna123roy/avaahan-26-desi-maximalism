@@ -31,7 +31,7 @@ export function createDefaultState(now = new Date().toISOString()): AppState {
   return {
     version: SCHEMA_VERSION,
     config: { ...DEFAULT_CONFIG },
-    settings: { registrationOpen: true, soundEnabled: true },
+    settings: { registrationOpen: true, soundEnabled: true, pptSubmissionOpen: false },
     teams: [],
     domains: makeDefaultDomains(DEFAULT_CONFIG.domainCount, DEFAULT_CONFIG.teamsPerDomain, now),
     assignments: [],
@@ -788,4 +788,13 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
     ),
   };
   return { state, warnings };
+}
+
+/** Toggle PPT submission window open/closed */
+export function setPptSubmissionOpen(s: AppState, open: boolean, now = new Date().toISOString()): AppState {
+  const next = { ...s, settings: { ...s.settings, pptSubmissionOpen: open } };
+  return {
+    ...next,
+    activity: log(next, "settings_updated", `PPT submission ${open ? "opened" : "closed"}.`, undefined, now),
+  };
 }

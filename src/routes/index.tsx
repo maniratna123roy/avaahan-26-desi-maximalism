@@ -296,7 +296,8 @@ function PublicPage() {
 
           <div className="brut-lg bg-cream p-4 sm:p-8">
             <h3 className="font-hero text-3xl mb-6 text-primary">Presentation Submission</h3>
-            <PptSubmissionForm 
+            <PptSubmissionForm
+              isOpen={app.settings.pptSubmissionOpen}
               onSubmit={async (data) => {
                 try {
                   const { getApiUrl } = await import('@/lib/api');
