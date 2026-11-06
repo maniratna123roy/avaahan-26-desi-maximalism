@@ -34,6 +34,10 @@ export interface Team {
   members: Member[]; // members[0] is always the leader
   createdAt: string;
   updatedAt: string;
+  pptLink?: string;
+  pptSubmittedAt?: string;
+  isFinalist?: boolean;
+  selectedForFinaleAt?: string;
 }
 
 export interface Domain {

@@ -76,6 +76,111 @@ export function exportRegistrationCsv(s: AppState) {
   download(new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }), `${slug(s.config.eventName)}-registrations-${stamp()}.csv`);
 }
 
+export function exportPreliminaryCsv(s: AppState) {
+  const asg = assignmentByTeam(s);
+  const domName = new Map(s.domains.map((d) => [d.id, d.name]));
+  const rows: unknown[][] = [
+    [
+      "Registration ID",
+      "Team Name",
+      "Allocated Domain",
+      "PPT Submission Status",
+      "PPT Link",
+      "Leader Name",
+      "Leader Phone",
+      "Leader Email",
+      "Team Size",
+      "All Members (Name, Branch, Year, Email)",
+      "Registered At",
+    ],
+  ];
+
+  for (const t of sortedTeams(s)) {
+    const a = asg.get(t.id);
+    const domain = a ? domName.get(a.domainId) ?? a.domainLabel : "Unassigned";
+    const pptStatus = t.pptLink ? "Submitted" : "Pending";
+    const pptLink = t.pptLink || "";
+    const leader = t.members[0];
+    const membersDetail = t.members
+      .map((m) => `${m.name} (${m.branch}, ${m.academicYear}, ${m.email})`)
+      .join(" | ");
+
+    rows.push([
+      t.registrationId,
+      t.name,
+      domain,
+      pptStatus,
+      pptLink,
+      leader?.name || "",
+      t.leaderPhone,
+      leader?.email || "",
+      t.members.length,
+      membersDetail,
+      t.createdAt,
+    ]);
+  }
+
+  download(
+    new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }),
+    `${slug(s.config.eventName)}-preliminary-teams-${stamp()}.csv`
+  );
+}
+
+export function exportFinaleCsv(s: AppState) {
+  const asg = assignmentByTeam(s);
+  const domName = new Map(s.domains.map((d) => [d.id, d.name]));
+  const rows: unknown[][] = [
+    [
+      "Domain",
+      "Finalist Slot",
+      "Registration ID",
+      "Team Name",
+      "PPT Link",
+      "Leader Name",
+      "Leader Phone",
+      "Leader Email",
+      "Team Size",
+      "All Members (Name, Branch, Year, Email)",
+      "Selected For Finale At",
+    ],
+  ];
+
+  // Group finalists by domain
+  for (const dom of s.domains.filter((d) => d.active)) {
+    const finalists = s.teams.filter((t) => {
+      if (!t.isFinalist) return false;
+      const a = asg.get(t.id);
+      return a?.domainId === dom.id;
+    });
+
+    finalists.forEach((t, idx) => {
+      const leader = t.members[0];
+      const membersDetail = t.members
+        .map((m) => `${m.name} (${m.branch}, ${m.academicYear}, ${m.email})`)
+        .join(" | ");
+
+      rows.push([
+        dom.name,
+        `Finalist ${idx + 1}`,
+        t.registrationId,
+        t.name,
+        t.pptLink || "",
+        leader?.name || "",
+        t.leaderPhone,
+        leader?.email || "",
+        t.members.length,
+        membersDetail,
+        t.selectedForFinaleAt || "",
+      ]);
+    });
+  }
+
+  download(
+    new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }),
+    `${slug(s.config.eventName)}-finale-finalists-${stamp()}.csv`
+  );
+}
+
 export function exportBackup(s: AppState) {
   const payload = { kind: "ideathon-backup", exportedAt: new Date().toISOString(), data: s };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `${slug(s.config.eventName)}-backup-${stamp()}.json`);

@@ -313,8 +313,171 @@ export function setRegistrationOpen(s: AppState, open: boolean, now = new Date()
 
 /** Number of teams a draw for this domain should pick. */
 export function drawSizeFor(s: AppState, domainId: string): number {
-  const st = domainStats(s).find((d) => d.domain.id === domainId);
-  return st ? Math.min(st.remaining, 2) : 0;
+  const eligible = eligibleTeams(s).length;
+  if (eligible === 0) return 0;
+  return Math.min(eligible, 2);
+}
+
+/** Assign a specific team to a domain directly (preliminary allocation) */
+export function assignTeamToDomain(
+  s: AppState,
+  teamId: string,
+  domainId: string,
+  now = new Date().toISOString(),
+): Result<AppState> {
+  const dom = s.domains.find((d) => d.id === domainId);
+  if (!dom || !dom.active) return { ok: false, error: "Domain not found or inactive." };
+  const team = s.teams.find((t) => t.id === teamId);
+  if (!team) return { ok: false, error: "Team not found." };
+
+  // Remove any previous assignment for this team
+  const filteredAssignments = s.assignments.filter((a) => a.teamId !== teamId);
+  const newAssignment: Assignment = {
+    id: uid("asg"),
+    teamId,
+    domainId,
+    confirmedAt: now,
+    status: "confirmed",
+    domainLabel: dom.name,
+    teamLabel: team.name,
+    teamRegistrationId: team.registrationId,
+    drawId: uid("draw"),
+  };
+
+  const activity = log(s, "assignment_confirmed", `${team.name} assigned to ${dom.name}.`, newAssignment.id, now);
+  return {
+    ok: true,
+    value: {
+      ...s,
+      assignments: [...filteredAssignments, newAssignment],
+      activity,
+    },
+  };
+}
+
+/** Auto-allocate all unassigned teams across active domains evenly */
+export function autoAllocateAllTeams(s: AppState, now = new Date().toISOString()): Result<AppState> {
+  const unassigned = eligibleTeams(s);
+  const activeDoms = activeDomains(s);
+  if (unassigned.length === 0) return { ok: false, error: "All teams are already assigned a domain." };
+  if (activeDoms.length === 0) return { ok: false, error: "No active domains available." };
+
+  const newAssignments: Assignment[] = [];
+  let activity = s.activity;
+
+  unassigned.forEach((team, idx) => {
+    const domain = activeDoms[idx % activeDoms.length];
+    const asg: Assignment = {
+      id: uid("asg"),
+      teamId: team.id,
+      domainId: domain.id,
+      confirmedAt: now,
+      status: "confirmed",
+      domainLabel: domain.name,
+      teamLabel: team.name,
+      teamRegistrationId: team.registrationId,
+      drawId: uid("draw_auto"),
+    };
+    newAssignments.push(asg);
+    activity = log({ ...s, activity }, "assignment_confirmed", `${team.name} assigned to ${domain.name} (Auto-draw).`, asg.id, now);
+  });
+
+  return {
+    ok: true,
+    value: {
+      ...s,
+      assignments: [...s.assignments, ...newAssignments],
+      activity,
+    },
+  };
+}
+
+/** Update team PPT submission link */
+export function updateTeamPpt(
+  s: AppState,
+  teamId: string,
+  pptLink: string,
+  now = new Date().toISOString(),
+): Result<AppState> {
+  const team = s.teams.find((t) => t.id === teamId);
+  if (!team) return { ok: false, error: "Team not found." };
+
+  const updatedTeams = s.teams.map((t) =>
+    t.id === teamId
+      ? {
+          ...t,
+          pptLink: pptLink.trim(),
+          pptSubmittedAt: pptLink.trim() ? (t.pptSubmittedAt || now) : undefined,
+          updatedAt: now,
+        }
+      : t
+  );
+
+  return {
+    ok: true,
+    value: {
+      ...s,
+      teams: updatedTeams,
+      activity: log(s, "team_edited", `Updated PPT link for ${team.name}.`, teamId, now),
+    },
+  };
+}
+
+/** Toggle finalist status with strict max 2 teams per domain rule */
+export function toggleTeamFinalist(
+  s: AppState,
+  teamId: string,
+  now = new Date().toISOString(),
+): Result<AppState> {
+  const team = s.teams.find((t) => t.id === teamId);
+  if (!team) return { ok: false, error: "Team not found." };
+
+  const asg = s.assignments.find((a) => a.teamId === teamId && a.status === "confirmed");
+  if (!asg) return { ok: false, error: "Cannot select for finale: team has no domain assigned yet." };
+
+  const currentlyFinalist = !!team.isFinalist;
+
+  if (!currentlyFinalist) {
+    // Check how many teams in this domain are already finalists
+    const domainFinalistCount = s.teams.filter((t) => {
+      if (t.id === teamId || !t.isFinalist) return false;
+      const teamAsg = s.assignments.find((a) => a.teamId === t.id && a.status === "confirmed");
+      return teamAsg?.domainId === asg.domainId;
+    }).length;
+
+    if (domainFinalistCount >= 2) {
+      return {
+        ok: false,
+        error: `Only 2 teams can be selected for the finale in ${asg.domainLabel}. Unselect one to choose this team.`,
+      };
+    }
+  }
+
+  const updatedTeams = s.teams.map((t) =>
+    t.id === teamId
+      ? {
+          ...t,
+          isFinalist: !currentlyFinalist,
+          selectedForFinaleAt: !currentlyFinalist ? now : undefined,
+          updatedAt: now,
+        }
+      : t
+  );
+
+  return {
+    ok: true,
+    value: {
+      ...s,
+      teams: updatedTeams,
+      activity: log(
+        s,
+        "team_edited",
+        `${team.name} ${!currentlyFinalist ? "selected as Finale Finalist" : "removed from Finale"}.`,
+        teamId,
+        now
+      ),
+    },
+  };
 }
 
 /** Atomically confirm a pending draw. All checks run before any change. */
@@ -329,10 +492,6 @@ export function confirmAssignment(
   if (!stat || !stat.domain.active) return { ok: false, error: "The selected domain no longer exists or is archived." };
   if (teamIds.length === 0) return { ok: false, error: "No teams in the pending result." };
   if (new Set(teamIds).size !== teamIds.length) return { ok: false, error: "The selected teams must be different." };
-  if (teamIds.length > stat.remaining)
-    return { ok: false, error: `${stat.domain.name} only has ${stat.remaining} slot(s) left.` };
-  if (teamIds.length !== drawSizeFor(s, domainId))
-    return { ok: false, error: "Select two teams for this domain (or fill its remaining slot)." };
   if (s.assignments.some((a) => a.drawId === drawId)) return { ok: false, error: "This draw has already been confirmed." };
   const assigned = assignmentByTeam(s);
   const teams = teamIds.map((id) => s.teams.find((t) => t.id === id));
@@ -568,7 +727,7 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
     if (asg.status === "confirmed") {
       const dom = domains.find((d) => d.id === asg.domainId);
       const n = perDomain.get(asg.domainId) ?? 0;
-      if (!seenTeam.has(asg.teamId) || !dom || confirmedTeams.has(asg.teamId) || n >= dom.capacity) {
+      if (!seenTeam.has(asg.teamId) || !dom || confirmedTeams.has(asg.teamId)) {
         warnings.push(`Assignment for "${asg.teamLabel}" was invalid and has been marked revoked.`);
         assignments.push({ ...asg, status: "revoked", revokedReason: "Invalid on load" });
         continue;

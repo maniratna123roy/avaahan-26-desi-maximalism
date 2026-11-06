@@ -23,14 +23,20 @@ export const Route = createFileRoute("/admin")({
   component: AdminLayout,
 });
 
-const NAV = [
+const NAV_PRELIM = [
+  { to: "/admin/teams", label: "Teams & PPT Portal", icon: Users },
+  { to: "/admin/lottery", label: "Domain Allocation", icon: Dices },
+] as const;
+
+const NAV_FINALE = [
+  { to: "/admin/results", label: "Finalist Selection (2/Dom)", icon: Trophy },
+] as const;
+
+const NAV_GENERAL = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-  { to: "/admin/teams", label: "Teams", icon: Users },
   { to: "/admin/domains", label: "Domains", icon: Layers },
-  { to: "/admin/lottery", label: "Live Lottery", icon: Dices },
+  { to: "/admin/exports", label: "Export Centre", icon: Download },
   { to: "/admin/history", label: "History", icon: History },
-  { to: "/admin/results", label: "Final Results", icon: Trophy },
-  { to: "/admin/exports", label: "Exports", icon: Download },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -64,7 +70,40 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           </div>
         </div>
         <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-3 lg:flex-col lg:overflow-visible lg:px-3">
-          {NAV.map((n) => {
+          <div className="hidden lg:block pt-2 pb-1 px-3 text-[11px] font-black tracking-wider uppercase text-haldi/90 border-b border-ink/20 mb-1">
+            Section 1 · Preliminary Round
+          </div>
+          {NAV_PRELIM.map((n) => {
+            const active = path.startsWith(n.to);
+            return (
+              <Link key={n.to} to={n.to}
+                className={cn("flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
+                  active ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm" : "border-transparent hover:bg-sidebar-accent")}
+                aria-current={active ? "page" : undefined}>
+                <n.icon className="size-4" /> {n.label}
+              </Link>
+            );
+          })}
+
+          <div className="hidden lg:block pt-4 pb-1 px-3 text-[11px] font-black tracking-wider uppercase text-haldi/90 border-b border-ink/20 mb-1">
+            Section 2 · Finale Round
+          </div>
+          {NAV_FINALE.map((n) => {
+            const active = path.startsWith(n.to);
+            return (
+              <Link key={n.to} to={n.to}
+                className={cn("flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
+                  active ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm" : "border-transparent hover:bg-sidebar-accent")}
+                aria-current={active ? "page" : undefined}>
+                <n.icon className="size-4" /> {n.label}
+              </Link>
+            );
+          })}
+
+          <div className="hidden lg:block pt-4 pb-1 px-3 text-[11px] font-black tracking-wider uppercase text-muted-foreground/70 border-b border-ink/20 mb-1">
+            General & Config
+          </div>
+          {NAV_GENERAL.map((n) => {
             const active = "exact" in n ? path === n.to || path === `${n.to}/` : path.startsWith(n.to);
             return (
               <Link key={n.to} to={n.to}

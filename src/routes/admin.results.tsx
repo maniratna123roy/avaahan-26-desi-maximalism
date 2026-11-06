@@ -1,74 +1,273 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CircleCheck, CircleAlert } from "lucide-react";
-import { useAppState } from "@/lib/store";
-import { integrityIssues, progress } from "@/lib/logic";
-import { domainRows, teamRows } from "@/lib/export";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Trophy, CheckCircle, ExternalLink, Download, Layers, Users, Star } from "lucide-react";
+import { commit, getState, useAppState } from "@/lib/store";
+import { assignmentByTeam, toggleTeamFinalist } from "@/lib/logic";
+import { exportFinaleCsv } from "@/lib/export";
 import { PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/results")({
-  head: () => ({ meta: [{ title: "Final Results · Avaahan Ideathon" }, { name: "description", content: "Domain allocations and final team results for Avaahan Ideathon." }, { property: "og:title", content: "Final Results · Avaahan Ideathon" }, { property: "og:description", content: "Domain allocations and final team results for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  component: ResultsPage,
+  head: () => ({
+    meta: [
+      { title: "Finale Selection · Avaahan Ideathon" },
+      { name: "description", content: "Select 2 finalists per domain for the Grand Finale based on PPT submissions." },
+    ],
+  }),
+  component: FinalePage,
 });
 
-const TONES = ["bg-vermilion text-cream", "bg-haldi", "bg-teal text-cream", "bg-pink text-cream", "bg-indigo text-cream"];
+const TONES = [
+  "bg-vermilion text-cream",
+  "bg-haldi text-ink",
+  "bg-teal text-cream",
+  "bg-pink text-cream",
+  "bg-indigo text-cream",
+];
 
-function ResultsPage() {
+function FinalePage() {
   const app = useAppState();
-  const issues = integrityIssues(app);
-  const final = issues.length === 0;
-  const p = progress(app);
+  const [activeDomainFilter, setActiveDomainFilter] = useState<string>("all");
+  const asg = assignmentByTeam(app);
+
+  const activeDomainsList = app.domains.filter((d) => d.active).sort((a, b) => a.order - b.order);
+
+  // Group teams by domain
+  const domainTeamsMap = new Map<string, typeof app.teams>();
+  for (const dom of activeDomainsList) {
+    domainTeamsMap.set(dom.id, []);
+  }
+
+  for (const team of app.teams) {
+    const a = asg.get(team.id);
+    if (a && domainTeamsMap.has(a.domainId)) {
+      domainTeamsMap.get(a.domainId)!.push(team);
+    }
+  }
+
+  // Count total finalists
+  const totalFinalists = app.teams.filter((t) => !!t.isFinalist).length;
+  const maxPossibleFinalists = activeDomainsList.length * 2;
+
+  const handleToggleFinalist = (teamId: string) => {
+    const res = toggleTeamFinalist(getState(), teamId);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    const saved = commit(res.value);
+    if (!saved.ok) {
+      toast.error(saved.error);
+      return;
+    }
+    const updatedTeam = res.value.teams.find((t) => t.id === teamId);
+    if (updatedTeam?.isFinalist) {
+      toast.success(`${updatedTeam.name} selected for Finale! 🏆`);
+    } else {
+      toast.info(`${updatedTeam?.name} removed from Finale finalists.`);
+    }
+  };
+
+  const displayedDomains =
+    activeDomainFilter === "all"
+      ? activeDomainsList
+      : activeDomainsList.filter((d) => d.id === activeDomainFilter);
 
   return (
-    <div>
-      <PageHeader kicker={final ? "Verified & complete" : "Provisional"} title="Final Results">
-        <Button asChild variant="teal"><Link to="/admin/exports">Export</Link></Button>
+    <div className="space-y-6">
+      <PageHeader
+        kicker="Finale Round · Selection & Exports"
+        title="Finale Selection"
+      >
+        <Button
+          variant="vermilion"
+          onClick={() => exportFinaleCsv(app)}
+          disabled={totalFinalists === 0}
+        >
+          <Download className="size-4 mr-1.5" /> Export Finale Data (CSV)
+        </Button>
       </PageHeader>
 
-      <div className={cn("brut mb-8 p-5", final ? "bg-success text-cream" : "bg-haldi")}>
-        <p className="flex items-center gap-2 font-hero text-3xl">{final ? <CircleCheck /> : <CircleAlert />}{final ? "Allocation verified" : "Allocation not complete yet"}</p>
-        <p className="mt-1 font-mono text-sm">{p.completedDomains}/{p.totalDomains} domains · {p.confirmed}/{p.requiredSlots} assignments · {p.totalTeams} teams</p>
-        {!final && <ul className="mt-2 list-disc pl-5 text-sm">{issues.slice(0, 8).map((i) => <li key={i}>{i}</li>)}</ul>}
+      {/* KPI banner */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="brut bg-haldi p-4">
+          <p className="text-xs uppercase font-black tracking-wide text-ink">Finalists Selected</p>
+          <p className="font-hero text-4xl">{totalFinalists} / {maxPossibleFinalists}</p>
+          <p className="text-xs text-ink/80 mt-1">Rule: Maximum exactly 2 teams per domain</p>
+        </div>
+        <div className="brut bg-card p-4">
+          <p className="text-xs uppercase font-black tracking-wide text-muted-foreground">Active Domains</p>
+          <p className="font-hero text-4xl">{activeDomainsList.length}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {activeDomainsList.filter((d) => (domainTeamsMap.get(d.id)?.filter((t) => t.isFinalist).length || 0) === 2).length} domains completed selection
+          </p>
+        </div>
+        <div className="brut bg-teal text-cream p-4">
+          <p className="text-xs uppercase font-black tracking-wide text-cream/90">Action Guide</p>
+          <p className="text-sm font-bold mt-1">Review PPT links → Check 'Select for Finale'</p>
+          <p className="text-xs text-cream/80 mt-1">The system limits you to 2 finalists per domain</p>
+        </div>
       </div>
 
-      <h2 className="font-hero mb-4 text-4xl">By domain</h2>
-      <ol className="grid gap-4 md:grid-cols-2">
-        {domainRows(app).map((d, i) => (
-          <li key={d.no} className="brut flex bg-card">
-            <span className={cn("font-hero grid w-16 shrink-0 place-items-center border-r-[3px] border-ink text-4xl", TONES[i % TONES.length])}>{String(d.no).padStart(2, "0")}</span>
-            <div className="flex-1 p-4">
-              <p className="text-lg font-extrabold">{d.domain}</p>
-              <ul className="mt-2 space-y-1">
-                {[0, 1].map((k) => (
-                  <li key={k} className="flex justify-between gap-2 border-b border-dashed border-ink/30 pb-1 text-sm">
-                    <span className={d.teams[k] ? "font-bold" : "text-muted-foreground"}>{d.teams[k]?.name ?? "— slot open —"}</span>
-                    <span className="font-mono text-xs">{d.teams[k]?.reg}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </li>
-        ))}
-      </ol>
+      {/* Filter by domain */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2">
+        <button
+          onClick={() => setActiveDomainFilter("all")}
+          className={cn(
+            "border-2 border-ink px-3 py-1 text-xs font-bold uppercase transition-colors shrink-0",
+            activeDomainFilter === "all" ? "bg-ink text-cream" : "bg-card hover:bg-muted"
+          )}
+        >
+          All Domains ({activeDomainsList.length})
+        </button>
+        {activeDomainsList.map((d) => {
+          const domTeams = domainTeamsMap.get(d.id) || [];
+          const finalistCount = domTeams.filter((t) => t.isFinalist).length;
+          return (
+            <button
+              key={d.id}
+              onClick={() => setActiveDomainFilter(d.id)}
+              className={cn(
+                "border-2 border-ink px-3 py-1 text-xs font-bold uppercase transition-colors shrink-0 flex items-center gap-1.5",
+                activeDomainFilter === d.id ? "bg-ink text-cream" : "bg-card hover:bg-muted"
+              )}
+            >
+              <span>{d.name}</span>
+              <span
+                className={cn(
+                  "px-1 py-0.2 text-[10px] rounded-none border border-ink",
+                  finalistCount === 2 ? "bg-success text-cream" : "bg-haldi text-ink"
+                )}
+              >
+                {finalistCount}/2
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-      <h2 className="font-hero mb-4 mt-12 text-4xl">By team</h2>
-      <div className="brut overflow-x-auto bg-card">
-        <table className="w-full min-w-[600px] text-sm">
-          <thead className="bg-ink text-left text-xs uppercase tracking-wider text-cream">
-            <tr>{["Reg ID", "Team", "Leader", "Domain"].map((h) => <th key={h} className="px-3 py-2.5">{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {teamRows(app).map((t) => (
-              <tr key={t.reg} className="border-t-2 border-ink/15">
-                <td className="px-3 py-2 font-mono text-xs">{t.reg}</td>
-                <td className="px-3 py-2 font-bold">{t.name}</td>
-                <td className="px-3 py-2">{t.leader}</td>
-                <td className="px-3 py-2">{t.domain || <span className="text-muted-foreground">Unassigned</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Domains list with competing teams */}
+      <div className="space-y-6">
+        {displayedDomains.map((dom, idx) => {
+          const teams = domainTeamsMap.get(dom.id) || [];
+          const finalists = teams.filter((t) => t.isFinalist);
+          const tone = TONES[idx % TONES.length];
+
+          return (
+            <div key={dom.id} className="brut bg-card overflow-hidden">
+              <div className={cn("border-b-2 border-ink px-4 py-3 flex items-center justify-between", tone)}>
+                <div className="flex items-center gap-2">
+                  <Layers className="size-5" />
+                  <h3 className="font-hero text-2xl tracking-wide">{dom.name}</h3>
+                  <span className="text-xs font-mono font-bold bg-ink text-cream px-2 py-0.5 ml-2">
+                    {teams.length} Competing Teams
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "border-2 border-ink px-2.5 py-0.5 text-xs font-black uppercase tracking-wider",
+                      finalists.length === 2 ? "bg-success text-cream" : "bg-cream text-ink"
+                    )}
+                  >
+                    {finalists.length === 2 ? "✓ 2 Finalists Selected" : `${finalists.length} / 2 Selected`}
+                  </span>
+                </div>
+              </div>
+
+              {teams.length === 0 ? (
+                <div className="p-8 text-center text-muted-foreground text-sm">
+                  No teams allocated to this domain yet in the Preliminary Round.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider">
+                      <tr>
+                        <th className="px-4 py-2">Status</th>
+                        <th className="px-4 py-2">Reg ID</th>
+                        <th className="px-4 py-2">Team Name</th>
+                        <th className="px-4 py-2">Leader & Contact</th>
+                        <th className="px-4 py-2">PPT Submission</th>
+                        <th className="px-4 py-2 text-right">Selection (Max 2)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-ink/10">
+                      {teams.map((t) => {
+                        const isFinalist = !!t.isFinalist;
+                        const canSelectMore = finalists.length < 2 || isFinalist;
+
+                        return (
+                          <tr
+                            key={t.id}
+                            className={cn(
+                              "transition-colors",
+                              isFinalist ? "bg-haldi/20 font-medium" : "hover:bg-muted/40"
+                            )}
+                          >
+                            <td className="px-4 py-3">
+                              {isFinalist ? (
+                                <span className="inline-flex items-center gap-1 border-2 border-ink bg-vermilion text-cream px-2 py-0.5 text-xs font-bold uppercase shadow-hard-sm">
+                                  <Trophy className="size-3" /> Finalist
+                                </span>
+                              ) : (
+                                <span className="border border-ink/40 bg-card text-muted-foreground px-2 py-0.5 text-xs font-bold uppercase">
+                                  Preliminary
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs font-bold">{t.registrationId}</td>
+                            <td className="px-4 py-3">
+                              <span className="font-bold text-base block">{t.name}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {t.members.map((m) => m.name).join(", ")}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              <p className="font-bold">{t.members[0]?.name}</p>
+                              <p className="font-mono text-muted-foreground">{t.leaderPhone}</p>
+                              <p className="text-muted-foreground">{t.members[0]?.email}</p>
+                            </td>
+                            <td className="px-4 py-3">
+                              {t.pptLink ? (
+                                <a
+                                  href={t.pptLink.startsWith("http") ? t.pptLink : `https://${t.pptLink}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1.5 border-2 border-ink bg-cream px-2.5 py-1 text-xs font-bold text-vermilion hover:bg-ink hover:text-cream transition-colors"
+                                >
+                                  <ExternalLink className="size-3.5" /> Open PPT Link
+                                </a>
+                              ) : (
+                                <span className="text-xs text-muted-foreground italic">No PPT submitted</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <Button
+                                size="sm"
+                                variant={isFinalist ? "destructive" : "teal"}
+                                onClick={() => handleToggleFinalist(t.id)}
+                                disabled={!isFinalist && finalists.length >= 2}
+                                className={cn(
+                                  "font-bold uppercase text-xs tracking-wider",
+                                  isFinalist ? "bg-vermilion text-cream" : ""
+                                )}
+                              >
+                                {isFinalist ? "Remove Finalist" : "Select For Finale"}
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
