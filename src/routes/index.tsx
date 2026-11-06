@@ -124,7 +124,7 @@ function PublicPage() {
             <div className="h-1 w-12 bg-gradient-to-l from-haldi to-pink" />
           </div>
           
-          <h1 className="font-hero mt-2 break-words text-7xl text-haldi [text-shadow:8px_8px_0_rgba(0,0,0,0.3),5px_5px_0_var(--ink)] sm:text-8xl lg:text-9xl drop-shadow-lg">
+          <h1 className="font-hero mt-2 break-words text-5xl leading-tight text-haldi [text-shadow:4px_4px_0_rgba(0,0,0,0.3),3px_3px_0_var(--ink)] sm:text-7xl md:text-8xl lg:text-9xl sm:[text-shadow:8px_8px_0_rgba(0,0,0,0.3),5px_5px_0_var(--ink)] drop-shadow-lg">
             {config.eventName}
           </h1>
           
@@ -175,20 +175,26 @@ function PublicPage() {
       </section>
 
       {/* Registration info + form */}
-      <section id="register" className="scroll-mt-16 bg-teal pattern-jaali">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.6fr]">
-          <aside className="flex flex-col gap-5 text-cream">
-            <h2 className="font-hero text-6xl text-haldi [text-shadow:4px_4px_0_var(--ink)] md:text-7xl">Register your team</h2>
-            <InfoRow label="Team size" value={`${config.minTeamSize}–${config.maxTeamSize} members`} />
-            <InfoRow label="Capacity" value={`${config.registrationCapacity} teams`} />
-            <InfoRow label="Registered" value={loaded ? `${app.teams.length} / ${config.registrationCapacity}` : "—"} />
-            <StatusPill status={status} loaded={loaded} />
-            <p className="text-sm text-cream/80">
-              The team leader is member #1. Each email can be used only once across all teams.
+      <section id="register" className="scroll-mt-12 bg-teal pattern-jaali">
+        <div className="mx-auto grid max-w-6xl gap-8 px-3.5 py-12 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
+          <aside className="flex flex-col gap-4 text-cream">
+            <h2 className="font-hero text-4xl sm:text-6xl text-haldi [text-shadow:3px_3px_0_var(--ink)] sm:[text-shadow:4px_4px_0_var(--ink)]">
+              Register your team
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-3">
+              <InfoRow label="Team size" value={`${config.minTeamSize}–${config.maxTeamSize} members`} />
+              <InfoRow label="Capacity" value={`${config.registrationCapacity} teams`} />
+              <InfoRow label="Registered" value={loaded ? `${app.teams.length} / ${config.registrationCapacity}` : "—"} />
+              <div className="col-span-2 pt-1 sm:pt-0">
+                <StatusPill status={status} loaded={loaded} />
+              </div>
+            </div>
+            <p className="text-xs sm:text-sm text-cream/90 bg-ink/20 p-3 border-l-4 border-haldi">
+              Team leader must be member #1. All members will be contacted for domain updates and round schedules.
             </p>
           </aside>
 
-          <div className="brut-lg bg-cream p-5 sm:p-8">
+          <div className="brut-lg bg-cream p-4 sm:p-8">
             {done ? (
               <Success team={done} onBack={() => { setDone(null); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
             ) : !loaded ? (
