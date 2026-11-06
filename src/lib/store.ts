@@ -124,9 +124,14 @@ export async function syncTeamsFromBackend(): Promise<void> {
 export async function syncSettingsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
+    console.log('🔵 Fetching settings from:', `${apiUrl}/api/settings`);
     const res = await fetch(`${apiUrl}/api/settings`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      console.warn('⚠️ Settings fetch failed:', res.status, res.statusText);
+      return;
+    }
     const backendSettings = await res.json();
+    console.log('✅ Backend settings received:', backendSettings);
     
     // Update settings from backend
     const hasChanges = 
@@ -134,6 +139,10 @@ export async function syncSettingsFromBackend(): Promise<void> {
       state.settings.registrationOpen !== backendSettings.registration_open;
     
     if (hasChanges) {
+      console.log('🔄 Updating settings:', {
+        old: { pptOpen: state.settings.pptSubmissionOpen, regOpen: state.settings.registrationOpen },
+        new: { pptOpen: backendSettings.ppt_submission_open, regOpen: backendSettings.registration_open }
+      });
       state = {
         ...state,
         settings: {
@@ -148,23 +157,34 @@ export async function syncSettingsFromBackend(): Promise<void> {
         /* ignore */
       }
       emit();
+      console.log('✅ Settings updated and UI refreshed');
+    } else {
+      console.log('ℹ️ No settings changes detected');
     }
   } catch (e) {
-    console.warn("Could not sync settings from backend:", e);
+    console.error('❌ Could not sync settings from backend:', e);
   }
 }
 
 export async function updateBackendSetting(key: string, value: boolean): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
+    console.log('🔵 Updating backend setting:', key, '=', value);
     const res = await fetch(`${apiUrl}/api/settings/${key}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ value }),
     });
+    if (res.ok) {
+      console.log('✅ Backend setting updated successfully');
+      // Immediately sync back to ensure consistency
+      setTimeout(() => syncSettingsFromBackend(), 500);
+    } else {
+      console.warn('⚠️ Backend setting update failed:', res.status, res.statusText);
+    }
     return res.ok;
   } catch (e) {
-    console.warn("Could not update backend setting:", e);
+    console.error('❌ Could not update backend setting:', e);
     return false;
   }
 }
@@ -184,10 +204,10 @@ export function initStore() {
   syncTeamsFromBackend();
   syncSettingsFromBackend();
   
-  // Poll settings every 30 seconds to keep in sync
+  // Poll settings every 10 seconds to keep in sync (more aggressive)
   setInterval(() => {
     syncSettingsFromBackend();
-  }, 30000);
+  }, 10000);
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
