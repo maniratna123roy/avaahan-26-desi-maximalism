@@ -717,7 +717,7 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
     }
     if (seenDom.has(d.id)) continue;
     seenDom.add(d.id);
-    const cap = typeof d.capacity === "number" && d.capacity > 0 ? d.capacity : base.config.teamsPerDomain;
+    const cap = 999;
     domains.push({ ...(d as unknown as Domain), capacity: cap, active: d.active !== false });
   }
   const assignments: Assignment[] = [];
