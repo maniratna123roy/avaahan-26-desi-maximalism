@@ -49,7 +49,7 @@ function DomainsPage() {
               <h3 className="text-xl font-extrabold leading-tight">{st.domain.name}{!st.domain.active && <span className="ml-2 text-xs uppercase">(archived)</span>}</h3>
               <p className="text-sm text-muted-foreground">{st.domain.description || "No description yet."}</p>
               <p className="mt-auto pt-2 text-xs font-bold uppercase">
-                <span className="font-mono">{st.assigned.length}</span> / {st.domain.capacity} assigned · <span className="font-mono">{st.remaining}</span> left
+                <span className="font-mono text-sm">{st.assigned.length}</span> team{st.assigned.length === 1 ? "" : "s"} allocated
               </p>
               {st.assigned.length > 0 && <p className="text-xs">{st.assigned.map((a) => a.teamLabel).join(" · ")}</p>}
             </div>

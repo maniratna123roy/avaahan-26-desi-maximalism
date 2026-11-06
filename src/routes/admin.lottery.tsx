@@ -143,7 +143,7 @@ function LotteryPage() {
   const domainPicker = (
     <section aria-label="Domains" className={cn(projector ? "flex gap-2 overflow-x-auto pb-1" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-5")}>
       {stats.map((st, i) => {
-        const disabled = st.remaining === 0 || busy || lot.phase === "completed";
+        const disabled = busy || lot.phase === "completed";
         const selected = st.domain.id === lot.domainId;
         return (
           <Button variant="outline" key={st.domain.id} type="button" disabled={disabled}
@@ -151,14 +151,13 @@ function LotteryPage() {
             aria-pressed={selected}
             className={cn("brut-sm h-auto whitespace-normal normal-case flex shrink-0 flex-col items-start gap-1 p-3 text-left disabled:cursor-not-allowed",
               projector && "w-48",
-              selected ? "bg-haldi text-ink" : "bg-card text-ink",
-              st.remaining === 0 && "grayscale bg-muted text-muted-foreground opacity-60 [&]:hover:transform-none")}>
+              selected ? "bg-haldi text-ink" : "bg-card text-ink")}>
             <span className="flex w-full items-center justify-between">
               <span className="font-mono text-xs font-bold">{String(i + 1).padStart(2, "0")}</span>
-              <DomainStatusTag status={st.status} />
+              <span className="border border-ink bg-cream px-1.5 py-0.2 text-[10px] font-bold uppercase">{st.assigned.length} teams</span>
             </span>
             <span className="line-clamp-2 font-extrabold leading-tight">{st.domain.name}</span>
-            <span className="text-[11px] font-bold uppercase text-muted-foreground">{st.assigned.length}/{st.domain.capacity} · {st.remaining} left</span>
+            <span className="text-[11px] font-bold uppercase text-muted-foreground">{st.assigned.length} allocated</span>
           </Button>
         );
       })}
@@ -262,7 +261,7 @@ function LotteryPage() {
           {lot.phase === "completed" ? "All domains allocated!" : current ? current.domain.name : "No domain selected"}
         </h2>
         {current?.domain.description && <p className="text-sm opacity-90">{current.domain.description}</p>}
-        {current && <p className="text-xs font-bold uppercase">{current.assigned.length}/{current.domain.capacity} filled{current.remaining > 0 ? ` · drawing ${drawSize} team${drawSize > 1 ? "s" : ""}` : " · allocated"}</p>}
+        {current && <p className="text-xs font-bold uppercase">{current.assigned.length} teams currently allocated · drawing {drawSize} team{drawSize > 1 ? "s" : ""}</p>}
       </div>
 
       {projector && (

@@ -355,18 +355,32 @@ export function assignTeamToDomain(
   };
 }
 
-/** Auto-allocate all unassigned teams across active domains evenly */
+/** Auto-allocate all unassigned teams across active domains evenly and randomly */
 export function autoAllocateAllTeams(s: AppState, now = new Date().toISOString()): Result<AppState> {
   const unassigned = eligibleTeams(s);
   const activeDoms = activeDomains(s);
   if (unassigned.length === 0) return { ok: false, error: "All teams are already assigned a domain." };
   if (activeDoms.length === 0) return { ok: false, error: "No active domains available." };
 
+  // Randomize / shuffle unassigned teams completely (Fisher-Yates)
+  const shuffledTeams = [...unassigned];
+  for (let i = shuffledTeams.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledTeams[i], shuffledTeams[j]] = [shuffledTeams[j], shuffledTeams[i]];
+  }
+
+  // Also shuffle domains order for complete fairness
+  const shuffledDomains = [...activeDoms];
+  for (let i = shuffledDomains.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledDomains[i], shuffledDomains[j]] = [shuffledDomains[j], shuffledDomains[i]];
+  }
+
   const newAssignments: Assignment[] = [];
   let activity = s.activity;
 
-  unassigned.forEach((team, idx) => {
-    const domain = activeDoms[idx % activeDoms.length];
+  shuffledTeams.forEach((team, idx) => {
+    const domain = shuffledDomains[idx % shuffledDomains.length];
     const asg: Assignment = {
       id: uid("asg"),
       teamId: team.id,
@@ -379,7 +393,7 @@ export function autoAllocateAllTeams(s: AppState, now = new Date().toISOString()
       drawId: uid("draw_auto"),
     };
     newAssignments.push(asg);
-    activity = log({ ...s, activity }, "assignment_confirmed", `${team.name} assigned to ${domain.name} (Auto-draw).`, asg.id, now);
+    activity = log({ ...s, activity }, "assignment_confirmed", `${team.name} assigned to ${domain.name} (Random Draw).`, asg.id, now);
   });
 
   return {
