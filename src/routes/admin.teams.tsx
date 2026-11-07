@@ -83,10 +83,10 @@ function TeamsPage() {
     
     // Sync allocations to backend database using the shared function (includes registration_id)
     const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
-    const backendSynced = await syncAllAssignmentsToBackend(res.value.assignments);
+    const syncResult = await syncAllAssignmentsToBackend(res.value.assignments);
     
-    if (!backendSynced) {
-      toast.error("⚠️ Saved locally but failed to sync to database. Check internet connection.");
+    if (!syncResult.success) {
+      toast.error(`Failed to sync to database: ${syncResult.error}`, { duration: 10000 });
       return;
     }
     
@@ -162,11 +162,13 @@ function TeamsPage() {
     const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
     
     console.log('🚀 Calling syncAllAssignmentsToBackend with', res.value.assignments.length, 'assignments');
-    const backendSynced = await syncAllAssignmentsToBackend(res.value.assignments);
+    const syncResult = await syncAllAssignmentsToBackend(res.value.assignments);
     
-    if (!backendSynced) {
-      console.error('❌ Backend sync returned false');
-      toast.error("⚠️ Assignment saved locally but failed to sync to database! Check console.");
+    if (!syncResult.success) {
+      console.error('❌ Backend sync failed:', syncResult.error);
+      const errMsg = `Failed to sync to database: ${syncResult.error}`;
+      toast.error(errMsg, { duration: 10000 });
+      alert(errMsg);  // Fallback so error is always visible
       return;
     }
     

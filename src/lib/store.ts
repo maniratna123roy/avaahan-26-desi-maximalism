@@ -98,18 +98,19 @@ export async function resetBackendData(kind: 'registrations' | 'allocations' | '
   }
 }
 
-export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<boolean> {
+export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<{ success: boolean; error?: string }> {
   try {
     const apiUrl = getApiUrl();
     const allocations = assignments.filter(a => a.status === 'confirmed').map(a => ({
       teamId: a.teamId,
-      teamRegistrationId: a.teamRegistrationId,  // Include registration ID for fallback lookup
+      teamRegistrationId: a.teamRegistrationId,
       domainId: a.domainId,
       domainLabel: a.domainLabel,
       confirmedAt: a.confirmedAt || new Date().toISOString(),
     }));
     
     console.log('🔄 Syncing all assignments to backend:', {
+      apiUrl,
       totalAssignments: assignments.length,
       confirmedAssignments: allocations.length,
       allocations: allocations.map(a => ({ 
@@ -128,15 +129,16 @@ export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<b
     if (res.ok) {
       const result = await res.json();
       console.log('✅ Assignments synced to backend successfully:', result);
-      return true;
+      return { success: true };
     } else {
       const errorText = await res.text();
       console.error('❌ Failed to sync assignments:', res.status, errorText);
-      return false;
+      return { success: false, error: `Backend returned ${res.status}: ${errorText}` };
     }
   } catch (e) {
-    console.error('❌ Exception syncing assignments:', e);
-    return false;
+    const errorMsg = e instanceof Error ? e.message : String(e);
+    console.error('❌ Exception syncing assignments:', errorMsg);
+    return { success: false, error: `Network error: ${errorMsg}` };
   }
 }
 
