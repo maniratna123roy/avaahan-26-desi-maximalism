@@ -146,8 +146,14 @@ function TeamsPage() {
     setTimeout(() => syncTeamsFromBackend(), 500);
   };
 
-  const handleManualAssign = () => {
+  const handleManualAssign = async () => {
     if (!assignModalTeam || !selectedDomainId) return;
+    
+    // Get domain name
+    const domain = app.domains.find(d => d.id === selectedDomainId);
+    const domainName = domain?.name || `Domain ${selectedDomainId}`;
+    
+    // First update local state
     const res = assignTeamToDomain(getState(), assignModalTeam.id, selectedDomainId);
     if (!res.ok) {
       toast.error(res.error);
@@ -158,8 +164,21 @@ function TeamsPage() {
       toast.error(saved.error);
       return;
     }
+    
+    // Then sync ALL assignments to backend (not just this one!)
+    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
+    const backendSynced = await syncAllAssignmentsToBackend(res.value.assignments);
+    
+    if (!backendSynced) {
+      toast.error("⚠️ Assignment saved locally but failed to sync to database!");
+      return;
+    }
+    
     toast.success(`${assignModalTeam.name} allocated to ${domName.get(selectedDomainId)}.`);
     setAssignModalTeam(null);
+    
+    // Refresh from backend to confirm
+    setTimeout(() => syncAssignmentsFromBackend(), 500);
   };
 
   return (

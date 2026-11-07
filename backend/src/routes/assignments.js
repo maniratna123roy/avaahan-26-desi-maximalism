@@ -24,15 +24,17 @@ assignmentsRouter.post('/sync', async (req, res, next) => {
     try {
       await client.query('BEGIN');
       
-      // Clear existing assignments (we'll replace them with the current confirmed state)
-      await client.query('DELETE FROM assignments');
+      // IMPORTANT: Do NOT delete all assignments! Use UPSERT pattern instead.
+      // This preserves existing assignments and only updates/adds new ones.
       
-      // Insert all confirmed allocations
+      let insertCount = 0;
+      let updateCount = 0;
+      
       for (const alloc of allocations) {
         const { teamId, domainId, domainLabel, confirmedAt } = alloc;
         
         // Verify team exists
-        const teamCheck = await client.query('SELECT id FROM teams WHERE id = $1', [teamId]);
+        const teamCheck = await client.query('SELECT id FROM teams WHERE id = $1 AND deleted_at IS NULL', [teamId]);
         if (teamCheck.rows.length === 0) {
           logger.warn('Team not found during sync, skipping', { teamId });
           continue;
@@ -43,33 +45,59 @@ assignmentsRouter.post('/sync', async (req, res, next) => {
         if (domainResult.rows.length === 0) {
           // Create domain if it doesn't exist
           await client.query(
-            'INSERT INTO domains (id, name, capacity) VALUES ($1, $2, 10) ON CONFLICT (id) DO NOTHING',
+            'INSERT INTO domains (id, name, capacity) VALUES ($1, $2, 999) ON CONFLICT (id) DO NOTHING',
             [domainId, domainLabel || 'Unknown Domain']
           );
+          logger.info('Created missing domain during sync', { domainId, name: domainLabel });
         }
         
-        // Insert assignment
-        await client.query(
+        // First, remove any OTHER domain assignments for this team (team can only be in ONE domain)
+        const deleteOthers = await client.query(
+          'DELETE FROM assignments WHERE team_id = $1 AND domain_id != $2',
+          [teamId, domainId]
+        );
+        
+        if (deleteOthers.rowCount > 0) {
+          logger.info('Removed conflicting assignments for team', { teamId, removed: deleteOthers.rowCount });
+        }
+        
+        // Then upsert the new/updated assignment
+        const upsertResult = await client.query(
           `INSERT INTO assignments (id, team_id, domain_id, confirmed, confirmed_at, completed) 
            VALUES ($1, $2, $3, true, $4, true)
            ON CONFLICT (team_id, domain_id) DO UPDATE
-           SET confirmed = true, confirmed_at = $4, completed = true`,
+           SET confirmed = true, confirmed_at = EXCLUDED.confirmed_at, completed = true
+           RETURNING (xmax = 0) AS inserted`,
           [uuidv4(), teamId, domainId, confirmedAt || new Date().toISOString()]
         );
+        
+        if (upsertResult.rows[0].inserted) {
+          insertCount++;
+        } else {
+          updateCount++;
+        }
       }
       
       await logActivity(client, 'allocations_synced', 'lottery', 'sync_' + Date.now(), {
-        count: allocations.length,
+        total: allocations.length,
+        inserted: insertCount,
+        updated: updateCount,
         source: 'frontend',
       });
       
       await client.query('COMMIT');
       
-      logger.info('Allocations synced successfully', { count: allocations.length });
+      logger.info('Allocations synced successfully', { 
+        total: allocations.length, 
+        inserted: insertCount, 
+        updated: updateCount 
+      });
       
       res.json({
         message: 'Allocations synced successfully',
-        count: allocations.length,
+        total: allocations.length,
+        inserted: insertCount,
+        updated: updateCount,
         timestamp: new Date().toISOString(),
       });
     } catch (err) {

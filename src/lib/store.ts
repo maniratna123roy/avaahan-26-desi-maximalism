@@ -69,6 +69,10 @@ export async function updateTeamPptBackend(teamId: string, pptLink: string): Pro
     return false;
   }
 }
+
+export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
+
+export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/teams/${teamId}`, {
@@ -81,7 +85,74 @@ export async function updateTeamPptBackend(teamId: string, pptLink: string): Pro
   }
 }
 
-export async function resetBackendData(kind: 'registrations' | 'allocations' | 'full'): Promise<boolean> {
+export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<boolean> {
+  try {
+    const apiUrl = getApiUrl();
+    const allocations = assignments.filter(a => a.status === 'confirmed').map(a => ({
+      teamId: a.teamId,
+      domainId: a.domainId,
+      domainLabel: a.domainLabel,
+      confirmedAt: a.confirmedAt || new Date().toISOString(),
+    }));
+    
+    console.log('🔄 Syncing all assignments to backend:', allocations.length);
+    const res = await fetch(`${apiUrl}/api/allocations/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ allocations }),
+    });
+    if (res.ok) {
+      const result = await res.json();
+      console.log('✅ All assignments synced to backend:', result);
+    } else {
+      console.warn('⚠️ Failed to sync assignments:', res.status);
+    }
+    return res.ok;
+  } catch (e) {
+    console.warn("Could not sync assignments to backend:", e);
+    return false;
+  }
+}
+
+export async function syncAssignmentsFromBackend(): Promise<void> {
+  try {
+    const apiUrl = getApiUrl();
+    console.log('🔄 Syncing assignments from backend...');
+    const res = await fetch(`${apiUrl}/api/assignments`);
+    if (!res.ok) {
+      console.warn('⚠️ Assignments sync failed:', res.status);
+      return;
+    }
+    const data = await res.json();
+    if (data && Array.isArray(data.assignments)) {
+      const backendAssignments = data.assignments.map((a: any) => ({
+        id: a.id,
+        teamId: a.team_id,
+        domainId: a.domain_id,
+        status: 'confirmed' as const,
+        confirmedAt: a.confirmed_at || a.created_at,
+        domainLabel: a.domain_name || `Domain ${a.domain_id}`,
+        teamLabel: a.team_name || 'Unknown Team',
+        teamRegistrationId: a.registration_id || '',
+        drawId: 'db-' + a.id,
+      }));
+
+      console.log('✅ Assignments updated from backend:', backendAssignments.length);
+      state = {
+        ...state,
+        assignments: backendAssignments,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(state));
+      } catch {
+        /* ignore */
+      }
+      emit();
+    }
+  } catch (e) {
+    console.warn("Could not sync assignments from backend:", e);
+  }
+}
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/teams/reset`, {
@@ -235,16 +306,18 @@ export function initStore() {
   // Fetch fresh data from Supabase backend on load
   syncTeamsFromBackend();
   syncSettingsFromBackend();
+  syncAssignmentsFromBackend();
   
   // Poll settings every 10 seconds to keep in sync (more aggressive)
   setInterval(() => {
     syncSettingsFromBackend();
   }, 10000);
   
-  // Poll teams every 30 seconds to keep admin page fresh
+  // Poll teams and assignments every 60 seconds (reduced from 30s to avoid race conditions)
   setInterval(() => {
     syncTeamsFromBackend();
-  }, 30000);
+    syncAssignmentsFromBackend();
+  }, 60000);
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
