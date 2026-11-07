@@ -103,6 +103,7 @@ export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<b
     const apiUrl = getApiUrl();
     const allocations = assignments.filter(a => a.status === 'confirmed').map(a => ({
       teamId: a.teamId,
+      teamRegistrationId: a.teamRegistrationId,  // Include registration ID for fallback lookup
       domainId: a.domainId,
       domainLabel: a.domainLabel,
       confirmedAt: a.confirmedAt || new Date().toISOString(),
@@ -111,7 +112,11 @@ export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<b
     console.log('🔄 Syncing all assignments to backend:', {
       totalAssignments: assignments.length,
       confirmedAssignments: allocations.length,
-      allocations: allocations.map(a => ({ team: a.teamId.slice(0, 8), domain: a.domainId }))
+      allocations: allocations.map(a => ({ 
+        team: a.teamId.slice(0, 12), 
+        regId: a.teamRegistrationId,
+        domain: a.domainId 
+      }))
     });
     
     const res = await fetch(`${apiUrl}/api/allocations/sync`, {
@@ -145,7 +150,6 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
       return;
     }
     const data = await res.json();
-    console.log('📦 Received from backend:', data);
     
     if (data && Array.isArray(data.assignments)) {
       const backendAssignments = data.assignments.map((a: any) => ({
@@ -162,7 +166,11 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
 
       console.log('✅ Assignments updated from backend:', {
         count: backendAssignments.length,
-        assignments: backendAssignments.map(a => ({ team: a.teamLabel, domain: a.domainLabel }))
+        assignments: backendAssignments.map(a => ({ 
+          team: a.teamLabel, 
+          regId: a.teamRegistrationId,
+          domain: a.domainLabel 
+        }))
       });
       
       state = {
@@ -319,20 +327,24 @@ export function initStore() {
     }
   });
   emit();
-  // Fetch fresh data from Supabase backend on load
-  syncTeamsFromBackend();
+  // Fetch fresh data from backend on load
+  // IMPORTANT: Sync teams FIRST, then assignments (assignments need correct team IDs)
+  syncTeamsFromBackend().then(() => {
+    syncAssignmentsFromBackend();
+  });
   syncSettingsFromBackend();
-  syncAssignmentsFromBackend();
   
   // Poll settings every 10 seconds to keep in sync (more aggressive)
   setInterval(() => {
     syncSettingsFromBackend();
   }, 10000);
   
-  // Poll teams and assignments every 60 seconds (reduced from 30s to avoid race conditions)
+  // Poll teams and assignments every 60 seconds
+  // Chain them so teams load first, then assignments use correct IDs
   setInterval(() => {
-    syncTeamsFromBackend();
-    syncAssignmentsFromBackend();
+    syncTeamsFromBackend().then(() => {
+      syncAssignmentsFromBackend();
+    });
   }, 60000);
 }
 

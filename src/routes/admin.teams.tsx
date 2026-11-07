@@ -81,40 +81,20 @@ function TeamsPage() {
       return;
     }
     
-    // Sync allocations to backend database
-    try {
-      await syncAllocationsToBackend(res.value);
-      toast.success("All unassigned teams successfully allocated across domains!");
-    } catch (err) {
-      toast.warning("Allocations saved locally but not synced to database. Try refreshing.");
-      console.warn("Failed to sync allocations to backend:", err);
+    // Sync allocations to backend database using the shared function (includes registration_id)
+    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
+    const backendSynced = await syncAllAssignmentsToBackend(res.value.assignments);
+    
+    if (!backendSynced) {
+      toast.error("⚠️ Saved locally but failed to sync to database. Check internet connection.");
+      return;
     }
+    
+    toast.success("All unassigned teams successfully allocated across domains!");
+    
+    // Refresh from backend
+    setTimeout(() => syncAssignmentsFromBackend(), 500);
   };
-
-  async function syncAllocationsToBackend(state: typeof getState extends () => infer S ? S : never) {
-    const apiUrl = new URL('/api/allocations/sync', window.location.origin);
-    // Use hardcoded Render URL if we're on Vercel
-    if (window.location.hostname.includes('vercel.app')) {
-      apiUrl.href = 'https://avaahan-26-desi-maximalism.onrender.com/api/allocations/sync';
-    }
-    
-    const allocations = state.assignments.filter(a => a.status === 'confirmed').map(a => ({
-      teamId: a.teamId,
-      domainId: a.domainId,
-      domainLabel: a.domainLabel,
-      confirmedAt: a.confirmedAt,
-    }));
-    
-    const res = await fetch(apiUrl.toString(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ allocations }),
-    });
-    
-    if (!res.ok) {
-      throw new Error(`Failed to sync: ${res.statusText}`);
-    }
-  }
 
   const handleSavePpt = async () => {
     if (!pptModalTeam) return;

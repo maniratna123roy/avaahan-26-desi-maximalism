@@ -31,12 +31,30 @@ assignmentsRouter.post('/sync', async (req, res, next) => {
       let updateCount = 0;
       
       for (const alloc of allocations) {
-        const { teamId, domainId, domainLabel, confirmedAt } = alloc;
+        const { teamId, domainId, domainLabel, confirmedAt, teamRegistrationId } = alloc;
         
-        // Verify team exists
-        const teamCheck = await client.query('SELECT id FROM teams WHERE id = $1 AND deleted_at IS NULL', [teamId]);
-        if (teamCheck.rows.length === 0) {
-          logger.warn('Team not found during sync, skipping', { teamId });
+        // Look up team by ID first
+        let teamCheck = await client.query('SELECT id FROM teams WHERE id = $1 AND deleted_at IS NULL', [teamId]);
+        let dbTeamId = teamId;
+        
+        // If not found by ID, try by registration_id (frontend IDs differ from database IDs)
+        if (teamCheck.rows.length === 0 && teamRegistrationId) {
+          logger.info('Team not found by ID, trying registration_id', { teamId, teamRegistrationId });
+          const regCheck = await client.query(
+            'SELECT id FROM teams WHERE registration_id = $1 AND deleted_at IS NULL',
+            [teamRegistrationId]
+          );
+          if (regCheck.rows.length > 0) {
+            dbTeamId = regCheck.rows[0].id;
+            logger.info('Found team by registration_id', { frontendId: teamId, dbId: dbTeamId, regId: teamRegistrationId });
+          }
+        }
+        
+        // If still not found, skip this assignment
+        if (teamCheck.rows.length === 0 && dbTeamId === teamId) {
+          logger.warn('Team not found during sync (tried both ID and registration_id), skipping', { 
+            teamId, teamRegistrationId 
+          });
           continue;
         }
         
@@ -54,11 +72,11 @@ assignmentsRouter.post('/sync', async (req, res, next) => {
         // First, remove any OTHER domain assignments for this team (team can only be in ONE domain)
         const deleteOthers = await client.query(
           'DELETE FROM assignments WHERE team_id = $1 AND domain_id != $2',
-          [teamId, domainId]
+          [dbTeamId, domainId]
         );
         
         if (deleteOthers.rowCount > 0) {
-          logger.info('Removed conflicting assignments for team', { teamId, removed: deleteOthers.rowCount });
+          logger.info('Removed conflicting assignments for team', { teamId: dbTeamId, removed: deleteOthers.rowCount });
         }
         
         // Then upsert the new/updated assignment
@@ -68,7 +86,7 @@ assignmentsRouter.post('/sync', async (req, res, next) => {
            ON CONFLICT (team_id, domain_id) DO UPDATE
            SET confirmed = true, confirmed_at = EXCLUDED.confirmed_at, completed = true
            RETURNING (xmax = 0) AS inserted`,
-          [uuidv4(), teamId, domainId, confirmedAt || new Date().toISOString()]
+          [uuidv4(), dbTeamId, domainId, confirmedAt || new Date().toISOString()]
         );
         
         if (upsertResult.rows[0].inserted) {
