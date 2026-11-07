@@ -71,8 +71,6 @@ export async function updateTeamPptBackend(teamId: string, pptLink: string): Pro
 }
 
 export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
-
-export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/teams/${teamId}`, {
@@ -81,6 +79,21 @@ export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
     return res.ok;
   } catch (e) {
     console.warn("Could not delete team from backend:", e);
+    return false;
+  }
+}
+
+export async function resetBackendData(kind: 'registrations' | 'allocations' | 'full'): Promise<boolean> {
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/teams/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind }),
+    });
+    return res.ok;
+  } catch (e) {
+    console.warn("Could not reset backend data:", e);
     return false;
   }
 }
@@ -151,19 +164,6 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
     }
   } catch (e) {
     console.warn("Could not sync assignments from backend:", e);
-  }
-}
-  try {
-    const apiUrl = getApiUrl();
-    const res = await fetch(`${apiUrl}/api/teams/reset`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind }),
-    });
-    return res.ok;
-  } catch (e) {
-    console.warn("Could not reset backend data:", e);
-    return false;
   }
 }
 
