@@ -153,32 +153,53 @@ function TeamsPage() {
     const domain = app.domains.find(d => d.id === selectedDomainId);
     const domainName = domain?.name || `Domain ${selectedDomainId}`;
     
+    console.log('🎯 Manual assignment starting:', {
+      team: assignModalTeam.name,
+      teamId: assignModalTeam.id,
+      domain: domainName,
+      domainId: selectedDomainId,
+    });
+    
     // First update local state
     const res = assignTeamToDomain(getState(), assignModalTeam.id, selectedDomainId);
     if (!res.ok) {
+      console.error('❌ Assignment failed:', res.error);
       toast.error(res.error);
       return;
     }
+    
+    console.log('✅ Local state updated, now syncing to backend...');
+    console.log('📊 Total assignments to sync:', res.value.assignments.length);
+    
     const saved = commit(res.value);
     if (!saved.ok) {
+      console.error('❌ Commit failed:', saved.error);
       toast.error(saved.error);
       return;
     }
     
     // Then sync ALL assignments to backend (not just this one!)
     const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
+    
+    console.log('🚀 Calling syncAllAssignmentsToBackend with', res.value.assignments.length, 'assignments');
     const backendSynced = await syncAllAssignmentsToBackend(res.value.assignments);
     
     if (!backendSynced) {
-      toast.error("⚠️ Assignment saved locally but failed to sync to database!");
+      console.error('❌ Backend sync returned false');
+      toast.error("⚠️ Assignment saved locally but failed to sync to database! Check console.");
       return;
     }
     
+    console.log('✅ Backend sync successful, showing success toast');
     toast.success(`${assignModalTeam.name} allocated to ${domName.get(selectedDomainId)}.`);
     setAssignModalTeam(null);
     
     // Refresh from backend to confirm
-    setTimeout(() => syncAssignmentsFromBackend(), 500);
+    console.log('🔄 Scheduling refresh from backend in 500ms...');
+    setTimeout(() => {
+      console.log('🔄 Refreshing assignments from backend now...');
+      syncAssignmentsFromBackend();
+    }, 500);
   };
 
   return (

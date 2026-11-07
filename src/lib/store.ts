@@ -108,21 +108,29 @@ export async function syncAllAssignmentsToBackend(assignments: any[]): Promise<b
       confirmedAt: a.confirmedAt || new Date().toISOString(),
     }));
     
-    console.log('🔄 Syncing all assignments to backend:', allocations.length);
+    console.log('🔄 Syncing all assignments to backend:', {
+      totalAssignments: assignments.length,
+      confirmedAssignments: allocations.length,
+      allocations: allocations.map(a => ({ team: a.teamId.slice(0, 8), domain: a.domainId }))
+    });
+    
     const res = await fetch(`${apiUrl}/api/allocations/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ allocations }),
     });
+    
     if (res.ok) {
       const result = await res.json();
-      console.log('✅ All assignments synced to backend:', result);
+      console.log('✅ Assignments synced to backend successfully:', result);
+      return true;
     } else {
-      console.warn('⚠️ Failed to sync assignments:', res.status);
+      const errorText = await res.text();
+      console.error('❌ Failed to sync assignments:', res.status, errorText);
+      return false;
     }
-    return res.ok;
   } catch (e) {
-    console.warn("Could not sync assignments to backend:", e);
+    console.error('❌ Exception syncing assignments:', e);
     return false;
   }
 }
@@ -137,6 +145,8 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
       return;
     }
     const data = await res.json();
+    console.log('📦 Received from backend:', data);
+    
     if (data && Array.isArray(data.assignments)) {
       const backendAssignments = data.assignments.map((a: any) => ({
         id: a.id,
@@ -150,7 +160,11 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
         drawId: 'db-' + a.id,
       }));
 
-      console.log('✅ Assignments updated from backend:', backendAssignments.length);
+      console.log('✅ Assignments updated from backend:', {
+        count: backendAssignments.length,
+        assignments: backendAssignments.map(a => ({ team: a.teamLabel, domain: a.domainLabel }))
+      });
+      
       state = {
         ...state,
         assignments: backendAssignments,
@@ -161,9 +175,11 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
         /* ignore */
       }
       emit();
+    } else {
+      console.warn('⚠️ No assignments array in response');
     }
   } catch (e) {
-    console.warn("Could not sync assignments from backend:", e);
+    console.error("❌ Could not sync assignments from backend:", e);
   }
 }
 
