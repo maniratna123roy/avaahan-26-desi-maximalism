@@ -166,9 +166,7 @@ function TeamsPage() {
     
     if (!syncResult.success) {
       console.error('❌ Backend sync failed:', syncResult.error);
-      const errMsg = `Failed to sync to database: ${syncResult.error}`;
-      toast.error(errMsg, { duration: 10000 });
-      alert(errMsg);  // Fallback so error is always visible
+      toast.error(`Failed to sync to database: ${syncResult.error}`, { duration: 10000 });
       return;
     }
     
