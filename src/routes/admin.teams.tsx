@@ -154,7 +154,7 @@ function TeamsPage() {
     const saved = commit(res.value);
     if (!saved.ok) {
       console.error('❌ Commit failed:', saved.error);
-      toast.error(saved.error);
+      toast.error(saved.error || 'Failed to save assignment locally');
       return;
     }
     

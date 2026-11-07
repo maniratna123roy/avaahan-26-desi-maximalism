@@ -351,7 +351,7 @@ export function initStore() {
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
-export async function commit(next: AppState): Result {
+export function commit(next: AppState): Result {
   try {
     localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(next));
   } catch (e) {
@@ -364,7 +364,7 @@ export async function commit(next: AppState): Result {
     };
   }
   
-  // Sync PPT submission setting to backend if it changed
+  // Fire-and-forget backend sync for settings changes
   if (state.settings.pptSubmissionOpen !== next.settings.pptSubmissionOpen) {
     updateBackendSetting('ppt_submission_open', next.settings.pptSubmissionOpen);
   }
