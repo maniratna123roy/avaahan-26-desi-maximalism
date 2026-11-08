@@ -38,7 +38,17 @@ function readFromStorage() {
   }
   try {
     const { state: parsed, warnings } = parseState(JSON.parse(raw));
-    state = parsed;
+    // Strip all DB-authoritative fields from localStorage so stale data never shows.
+    // These fields are always replaced by syncTeamsFromBackend() on load.
+    state = {
+      ...parsed,
+      teams: parsed.teams.map(t => ({
+        ...t,
+        isFinalist: false,
+        selectedForFinaleAt: undefined,
+      })),
+      assignments: [], // always reload assignments from DB
+    };
     loadMessages.push(...warnings);
   } catch (e) {
     const backupKey = `${STORAGE_KEYS.app}_corrupt_${Date.now()}`;
@@ -308,7 +318,7 @@ export async function updateBackendSetting(key: string, value: boolean): Promise
 
 export function initStore() {
   if (loaded || typeof window === "undefined") return;
-  loaded = true;
+  // Don't mark loaded=true yet — wait for DB sync first
   readFromStorage();
   window.addEventListener("storage", (ev) => {
     if (ev.key === STORAGE_KEYS.app) {
@@ -317,25 +327,34 @@ export function initStore() {
     }
   });
   emit();
-  // Fetch fresh data from backend on load
-  // IMPORTANT: Sync teams FIRST, then assignments (assignments need correct team IDs)
+
+  // Fetch fresh data from backend on load.
+  // Only mark loaded=true AFTER teams + assignments are fetched from DB.
+  // This prevents stale localStorage counters from showing.
   syncTeamsFromBackend().then(() => {
-    syncAssignmentsFromBackend();
+    return syncAssignmentsFromBackend();
+  }).then(() => {
+    loaded = true;
+    emit();
+  }).catch(() => {
+    // If backend is unreachable, fall back to localStorage data
+    loaded = true;
+    emit();
   });
+
   syncSettingsFromBackend();
-  
-  // Poll settings every 10 seconds to keep in sync (more aggressive)
-  setInterval(() => {
-    syncSettingsFromBackend();
-  }, 10000);
-  
-  // Poll teams and assignments every 60 seconds
-  // Chain them so teams load first, then assignments use correct IDs
+
+  // Poll every 60 seconds — chain so teams load before assignments
   setInterval(() => {
     syncTeamsFromBackend().then(() => {
       syncAssignmentsFromBackend();
     });
   }, 60000);
+
+  // Poll settings every 10 seconds
+  setInterval(() => {
+    syncSettingsFromBackend();
+  }, 10000);
 }
 
 /** Persist first; only update in-memory state if the write succeeded. */
