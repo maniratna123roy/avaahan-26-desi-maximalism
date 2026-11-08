@@ -51,7 +51,7 @@ function FinalePage() {
   const totalFinalists = app.teams.filter((t) => !!t.isFinalist).length;
   const maxPossibleFinalists = activeDomainsList.length * 2;
 
-  const handleToggleFinalist = (teamId: string) => {
+  const handleToggleFinalist = async (teamId: string) => {
     const res = toggleTeamFinalist(getState(), teamId);
     if (!res.ok) {
       toast.error(res.error);
@@ -62,7 +62,30 @@ function FinalePage() {
       toast.error(saved.error);
       return;
     }
+
     const updatedTeam = res.value.teams.find((t) => t.id === teamId);
+
+    // Sync to backend so other devices see the change
+    try {
+      const { getApiUrl } = await import('@/lib/api');
+      const apiUrl = getApiUrl();
+      const syncRes = await fetch(`${apiUrl}/api/teams/${teamId}/finalist`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isFinalist: !!updatedTeam?.isFinalist }),
+      });
+      if (!syncRes.ok) {
+        const err = await syncRes.text();
+        console.error('❌ Finalist sync failed:', syncRes.status, err);
+        toast.warning('Selection saved locally but failed to sync to database.');
+      } else {
+        console.log('✅ Finalist status synced to backend');
+      }
+    } catch (e) {
+      console.error('❌ Finalist sync exception:', e);
+      toast.warning('Selection saved locally but failed to sync to database.');
+    }
+
     if (updatedTeam?.isFinalist) {
       toast.success(`${updatedTeam.name} selected for Finale! 🏆`);
     } else {

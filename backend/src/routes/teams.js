@@ -189,6 +189,10 @@ teamsRouter.get('/', async (req, res, next) => {
         t.created_at,
         t.ppt_link,
         t.ppt_submitted_at,
+        t.is_finalist,
+        t.selected_for_finale_at,
+        a.domain_id as assigned_domain_id,
+        d.name as assigned_domain_name,
         json_agg(json_build_object(
           'id', m.id,
           'name', m.name,
@@ -199,8 +203,10 @@ teamsRouter.get('/', async (req, res, next) => {
         ) ORDER BY m.is_leader DESC) as members
       FROM teams t
       LEFT JOIN members m ON t.id = m.team_id AND m.deleted_at IS NULL
+      LEFT JOIN assignments a ON t.id = a.team_id AND a.completed = true
+      LEFT JOIN domains d ON a.domain_id = d.id
       WHERE t.deleted_at IS NULL
-      GROUP BY t.id
+      GROUP BY t.id, a.domain_id, d.name
       ORDER BY t.${validSort} ${validOrder}
       LIMIT $1 OFFSET $2
     `, [limitNum, offset]);
@@ -582,3 +588,56 @@ teamsRouter.put('/:id/ppt', async (req, res, next) => {
   }
 });
 
+
+// PUT /api/teams/:id/finalist - Toggle finalist status
+teamsRouter.put('/:id/finalist', async (req, res, next) => {
+  const pool = req.app.locals.pool;
+  const { id } = req.params;
+  const { isFinalist } = req.body;
+
+  try {
+    // Look up team by DB ID first, then by registration_id as fallback
+    let teamResult = await pool.query(
+      'SELECT id, registration_id, name FROM teams WHERE id = $1 AND deleted_at IS NULL',
+      [id]
+    );
+
+    if (teamResult.rows.length === 0) {
+      // Try by registration_id
+      teamResult = await pool.query(
+        'SELECT id, registration_id, name FROM teams WHERE registration_id = $1 AND deleted_at IS NULL',
+        [id]
+      );
+    }
+
+    if (teamResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Team not found' });
+    }
+
+    const team = teamResult.rows[0];
+
+    await pool.query(
+      `UPDATE teams SET 
+        is_finalist = $1, 
+        selected_for_finale_at = $2,
+        updated_at = NOW()
+       WHERE id = $3`,
+      [
+        isFinalist,
+        isFinalist ? new Date().toISOString() : null,
+        team.id,
+      ]
+    );
+
+    logger.info('Finalist status updated', { teamId: team.id, isFinalist });
+
+    res.json({
+      success: true,
+      teamId: team.id,
+      registrationId: team.registration_id,
+      isFinalist,
+    });
+  } catch (err) {
+    next(err);
+  }
+});

@@ -197,7 +197,7 @@ export async function syncTeamsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
     console.log('🔄 Syncing teams from backend...');
-    const res = await fetch(`${apiUrl}/api/teams?limit=100`);
+    const res = await fetch(`${apiUrl}/api/teams?limit=200`);
     if (!res.ok) {
       console.warn('⚠️ Teams sync failed:', res.status);
       return;
@@ -205,7 +205,7 @@ export async function syncTeamsFromBackend(): Promise<void> {
     const data = await res.json();
     if (data && Array.isArray(data.teams)) {
       const backendTeams: Team[] = data.teams.map((t: any) => ({
-        id: t.id,
+        id: t.id,                          // Use the DB UUID directly — this is the canonical ID
         registrationId: t.registration_id,
         name: t.name,
         leaderPhone: t.leader_phone,
@@ -214,36 +214,24 @@ export async function syncTeamsFromBackend(): Promise<void> {
         members: Array.isArray(t.members) ? t.members : [],
         pptLink: t.ppt_link || undefined,
         pptSubmittedAt: t.ppt_submitted_at || undefined,
+        isFinalist: t.is_finalist || false,
+        selectedForFinaleAt: t.selected_for_finale_at || undefined,
       }));
 
-      // Update state if teams differ
-      const currentIds = new Set(state.teams.map((t) => t.id));
-      const hasChanges = backendTeams.length !== state.teams.length || backendTeams.some((t) => !currentIds.has(t.id));
-      
-      // Also check if PPT links changed
-      const pptChanges = backendTeams.some(bt => {
-        const current = state.teams.find(t => t.id === bt.id);
-        return current && current.pptLink !== bt.pptLink;
+      console.log('✅ Teams synced from backend:', {
+        count: backendTeams.length,
+        withPPT: backendTeams.filter(t => t.pptLink).length,
+        finalists: backendTeams.filter(t => t.isFinalist).length,
       });
-      
-      if (hasChanges || pptChanges) {
-        console.log('✅ Teams data updated from backend:', {
-          count: backendTeams.length,
-          withPPT: backendTeams.filter(t => t.pptLink).length
-        });
-        state = {
-          ...state,
-          teams: backendTeams,
-        };
-        try {
-          localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(state));
-        } catch {
-          /* ignore */
-        }
-        emit();
-      } else {
-        console.log('ℹ️ No team changes detected');
-      }
+
+      state = {
+        ...state,
+        teams: backendTeams,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.app, JSON.stringify(state));
+      } catch { /* ignore */ }
+      emit();
     }
   } catch (e) {
     console.warn("Could not sync teams from backend:", e);
