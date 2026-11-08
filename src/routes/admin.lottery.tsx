@@ -94,7 +94,7 @@ function LotteryPage() {
     } else startLoops();
   }
 
-  function stop() {
+  async function stop() {
     if (lot.phase !== "animating" || !lot.domainId || !lot.drawId || stopping.current) return;
     stopping.current = true;
     clearTimers();
@@ -112,44 +112,18 @@ function LotteryPage() {
     if (!saved.ok) { dispatch({ type: "STOP_FAILED", error: saved.error }); return; }
     
     // Sync allocations to backend database
-    syncAllocationsToBackend(r.value).catch((err) => {
-      console.warn("Failed to sync allocations to backend:", err);
-      toast.warning("Allocations saved locally but not synced to database. Try refreshing.");
+    const { syncAllAssignmentsToBackend } = await import("@/lib/store");
+    syncAllAssignmentsToBackend(r.value.assignments).then((result) => {
+      if (!result.success) {
+        console.warn("Failed to sync allocations to backend:", result.error);
+        toast.warning("Allocations saved but not synced to database. Try refreshing.");
+      }
     });
     
     setA(null); setB(null);
     dispatch({ type: "ALLOCATED", result });
     play("reveal");
     toast.success(`${result.length} teams allocated to ${current?.domain.name}.`);
-  }
-
-  async function syncAllocationsToBackend(state: typeof app) {
-    try {
-      const apiUrl = new URL('/api/allocations/sync', window.location.origin);
-      // Use hardcoded Render URL if we're on Vercel
-      if (window.location.hostname.includes('vercel.app')) {
-        apiUrl.href = 'https://avaahan-26-desi-maximalism.onrender.com/api/allocations/sync';
-      }
-      
-      const allocations = state.assignments.filter(a => a.status === 'confirmed').map(a => ({
-        teamId: a.teamId,
-        domainId: a.domainId,
-        domainLabel: a.domainLabel,
-        confirmedAt: a.confirmedAt,
-      }));
-      
-      const res = await fetch(apiUrl.toString(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ allocations }),
-      });
-      
-      if (!res.ok) {
-        throw new Error(`Failed to sync: ${res.statusText}`);
-      }
-    } catch (err) {
-      throw err;
-    }
   }
 
   async function toggleFs() {
