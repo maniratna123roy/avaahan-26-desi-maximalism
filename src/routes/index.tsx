@@ -134,7 +134,7 @@ function PublicPage() {
           </div>
           
           <h1 className="font-hero mt-2 break-words text-5xl leading-tight text-haldi [text-shadow:4px_4px_0_rgba(0,0,0,0.3),3px_3px_0_var(--ink)] sm:text-7xl md:text-8xl lg:text-9xl sm:[text-shadow:8px_8px_0_rgba(0,0,0,0.3),5px_5px_0_var(--ink)] drop-shadow-lg">
-            <img src={EVENT_ASSETS.ideathonLogo} alt={config.eventName} className="h-auto w-full max-w-4xl mx-auto" />
+            {config.eventName}
           </h1>
           
           <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC · Curated by Cybernix</p>
@@ -164,7 +164,7 @@ function PublicPage() {
           )}
         </div>
         
-        <Marquee items={[toDisplayName(config.parentEventName), "Phoenix · NSEC", "Ideas only", "Live lottery"]} />
+        <Marquee items={[config.eventName, toDisplayName(config.parentEventName), "Phoenix · NSEC", "Ideas only", "Live lottery"]} />
       </section>
 
       {/* Intro + How it works */}
@@ -414,10 +414,7 @@ function PublicPage() {
               </div>
             </div>
           </div>
-          <p className="text-xs text-cream/60 md:self-end flex flex-col items-end gap-2">
-            <img src={EVENT_ASSETS.ideathonLogo} alt={config.eventName} className="h-8 w-auto" />
-            {config.footerNote || `Avaahan '26`}
-          </p>
+          <p className="text-xs text-cream/60 md:self-end">{config.footerNote || `${config.eventName} · Avaahan '26`}</p>
         </div>
       </footer>
     </div>
