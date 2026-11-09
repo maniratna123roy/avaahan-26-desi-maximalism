@@ -134,7 +134,7 @@ function PublicPage() {
           </div>
           
           <h1 className="font-hero mt-2 break-words text-5xl leading-tight text-haldi [text-shadow:4px_4px_0_rgba(0,0,0,0.3),3px_3px_0_var(--ink)] sm:text-7xl md:text-8xl lg:text-9xl sm:[text-shadow:8px_8px_0_rgba(0,0,0,0.3),5px_5px_0_var(--ink)] drop-shadow-lg">
-            <img src={EVENT_ASSETS.ideathonLogo} alt={config.eventName} className="w-full" />
+            <img src={EVENT_ASSETS.ideathonLogo} alt={config.eventName} className="w-3/4 max-w-2xl mx-auto" />
           </h1>
           
           <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC · Curated by Cybernix</p>
