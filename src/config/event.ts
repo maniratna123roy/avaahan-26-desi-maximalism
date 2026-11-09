@@ -8,6 +8,7 @@ import type { EventConfig } from "@/types";
 export const EVENT_ASSETS = {
   logo: "/avaahan_logo.png",
   banner: "/avaahan_banner.png",
+  ideathonLogo: "/दिमाग-এ-Dangal Comic Logo.png",
 };
 
 export const DEFAULT_CONFIG: EventConfig = {
