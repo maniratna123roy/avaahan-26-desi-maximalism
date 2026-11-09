@@ -34,7 +34,7 @@ settingsRouter.put('/:key', async (req, res, next) => {
     logger.info('Setting update request', { key, value });
     
     // Validate allowed settings
-    const allowedSettings = ['ppt_submission_open', 'registration_open'];
+    const allowedSettings = ['ppt_submission_open', 'registration_open', 'results_revealed'];
     if (!allowedSettings.includes(key)) {
       return res.status(400).json({ error: 'Invalid setting key' });
     }
