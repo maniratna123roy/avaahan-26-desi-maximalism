@@ -289,6 +289,11 @@ export async function syncAllAssignmentsToBackend(
   }
 }
 
+// Polling lock — prevents the 30s poll from overwriting state mid-lottery
+let _syncLocked = false;
+export function lockSync() { _syncLocked = true; }
+export function unlockSync() { _syncLocked = false; }
+
 // ---------------------------------------------------------------------------
 // Init — called once on app mount
 // ---------------------------------------------------------------------------
@@ -313,13 +318,13 @@ export function initStore() {
       emit();
     })
     .catch(() => {
-      // Backend unreachable — show empty state but unblock UI
       loaded = true;
       emit();
     });
 
-  // Poll every 30 seconds to keep all devices in sync
+  // Poll every 30 seconds — skip if lottery is actively drawing
   setInterval(() => {
+    if (_syncLocked) return;
     syncTeamsFromBackend();
     syncAssignmentsFromBackend();
     syncDomainsFromBackend();

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Maximize, Minimize, Volume2, VolumeX, Play, Square, Projector, X, Trophy } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
-import { commit, getState, useAppState } from "@/lib/store";
+import { commit, getState, lockSync, unlockSync, useAppState } from "@/lib/store";
 import { assignmentByTeam, confirmAssignment, domainStats, drawSizeFor, eligibleTeams, isComplete, progress, sortedTeams } from "@/lib/logic";
 import { initialLottery, lotteryReducer } from "@/lib/lotteryMachine";
 import { secureSample, uid } from "@/lib/random";
@@ -87,6 +87,7 @@ function LotteryPage() {
     if (eligibleTeams(s).length < size) { toast.error(`Need at least ${size} unassigned team(s) to draw.`); return; }
     stopping.current = false;
     dispatch({ type: "START", drawId: uid("draw") });
+    lockSync(); // prevent background poll from overwriting state during draw
     play("start");
     if (reducedMotion()) {
       const ids = eligibleTeams(s).map((t) => t.id);
@@ -108,22 +109,27 @@ function LotteryPage() {
     const result = secureSample(pool, size);
     const r = confirmAssignment(s, lot.domainId, result, lot.drawId);
     if (!r.ok) { dispatch({ type: "STOP_FAILED", error: r.error }); return; }
+
+    // Update in-memory state immediately so UI feels instant
     const saved = commit(r.value);
     if (!saved.ok) { dispatch({ type: "STOP_FAILED", error: saved.error }); return; }
-    
-    // Sync allocations to backend database
-    const { syncAllAssignmentsToBackend } = await import("@/lib/store");
-    syncAllAssignmentsToBackend(r.value.assignments).then((result) => {
-      if (!result.success) {
-        console.warn("Failed to sync allocations to backend:", result.error);
-        toast.warning("Allocations saved but not synced to database. Try refreshing.");
-      }
-    });
-    
+
     setA(null); setB(null);
     dispatch({ type: "ALLOCATED", result });
     play("reveal");
     toast.success(`${result.length} teams allocated to ${current?.domain.name}.`);
+
+    // Sync ONLY the new assignments for this draw to the backend (not all assignments)
+    // This avoids sending stale in-memory IDs and causing duplicates
+    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import("@/lib/store");
+    const newAssignments = r.value.assignments.filter(a => a.drawId === r.value.assignments.find(x => result.includes(x.teamId))?.drawId && result.includes(a.teamId));
+    const syncResult = await syncAllAssignmentsToBackend(newAssignments);
+    if (!syncResult.success) {
+      toast.warning(`Allocation saved locally but DB sync failed: ${syncResult.error}`);
+    }
+    // Refresh assignments from DB so in-memory state matches exactly what's stored
+    await syncAssignmentsFromBackend();
+    unlockSync(); // allow background poll again
   }
 
   async function toggleFs() {
