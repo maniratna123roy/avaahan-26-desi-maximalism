@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { Team } from "@/types";
 
 export const Route = createFileRoute("/admin/teams")({
-  head: () => ({ meta: [{ title: "Preliminary Teams · Avaahan Ideathon" }, { name: "description", content: "Preliminary Round Teams and PPT Submissions." }] }),
+  head: () => ({ meta: [{ title: "Preliminary Teams · Avahaan Ideathon" }, { name: "description", content: "Preliminary Round Teams and PPT Submissions." }] }),
   component: TeamsPage,
 });
 
@@ -566,3 +566,4 @@ function TeamsPage() {
     </div>
   );
 }
+

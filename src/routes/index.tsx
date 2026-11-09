@@ -4,6 +4,7 @@ import { PartyPopper, Users, Ticket, Sparkles, Tv, Target, Lock, CircleCheck } f
 import { EVENT_ASSETS } from "@/config/event";
 import { commit, getState, useAppState, useStoreLoaded } from "@/lib/store";
 import { registerTeam, registrationState, assignmentByTeam } from "@/lib/logic";
+import { toDisplayName } from "@/lib/displayNames";
 import { TeamForm } from "@/components/registration/TeamForm";
 import { PptSubmissionForm } from "@/components/registration/PptSubmissionForm";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ function PublicPage() {
           {/* Decorative top line */}
           <div className="mb-4 flex items-center justify-center gap-3">
             <div className="h-1 w-12 bg-gradient-to-r from-haldi to-pink" />
-            <p className="font-deco text-lg text-haldi uppercase tracking-wider">{config.parentEventName} presents</p>
+            <p className="font-deco text-lg text-haldi uppercase tracking-wider">{toDisplayName(config.parentEventName)} presents</p>
             <div className="h-1 w-12 bg-gradient-to-l from-haldi to-pink" />
           </div>
           
@@ -163,7 +164,7 @@ function PublicPage() {
           )}
         </div>
         
-        <Marquee items={[config.eventName, config.parentEventName, "Phoenix · NSEC", "Ideas only", "Live lottery"]} />
+        <Marquee items={[config.eventName, toDisplayName(config.parentEventName), "Phoenix · NSEC", "Ideas only", "Live lottery"]} />
       </section>
 
       {/* Intro + How it works */}
@@ -413,7 +414,7 @@ function PublicPage() {
               </div>
             </div>
           </div>
-          <p className="text-xs text-cream/60 md:self-end">{config.footerNote || `${config.eventName} · Avahaan '26`}</p>
+          <p className="text-xs text-cream/60 md:self-end">{config.footerNote || `${config.eventName} · Avaahan '26`}</p>
         </div>
       </footer>
     </div>
@@ -499,3 +500,5 @@ function Success({ team, onBack }: { team: Team; onBack: () => void }) {
     </div>
   );
 }
+
+

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Maximize, Minimize, Volume2, VolumeX, Play, Square, Projector, X, Trophy } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
+import { toDisplayName } from "@/lib/displayNames";
 import { commit, getState, lockSync, unlockSync, useAppState } from "@/lib/store";
 import { assignmentByTeam, confirmAssignment, domainStats, drawSizeFor, eligibleTeams, isComplete, progress, sortedTeams } from "@/lib/logic";
 import { initialLottery, lotteryReducer } from "@/lib/lotteryMachine";
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/lottery")({
-  head: () => ({ meta: [{ title: "Live Lottery · Avaahan Ideathon" }, { name: "description", content: "Draw and allocate teams live for Avaahan Ideathon." }, { property: "og:title", content: "Live Lottery · Avaahan Ideathon" }, { property: "og:description", content: "Draw and allocate teams live for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Live Lottery · Avahaan Ideathon" }, { name: "description", content: "Draw and allocate teams live for Avahaan Ideathon." }, { property: "og:title", content: "Live Lottery · Avahaan Ideathon" }, { property: "og:description", content: "Draw and allocate teams live for Avahaan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: LotteryPage,
 });
 
@@ -338,3 +339,5 @@ function LotteryPage() {
     </div>
   );
 }
+
+

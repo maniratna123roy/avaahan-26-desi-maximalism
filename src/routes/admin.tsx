@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Layers, Dices, History, Trophy, Download, Settings, LogOut, ShieldAlert } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
+import { toDisplayName } from "@/lib/displayNames";
 import { endSession, hasSession, startSession, verifyPasscode } from "@/lib/auth";
 import { getLoadMessages, useAppState, useStoreLoaded } from "@/lib/store";
 import { Button } from "@/components/ui/button";

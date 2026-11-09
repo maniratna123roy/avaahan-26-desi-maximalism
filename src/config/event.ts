@@ -37,3 +37,12 @@ export const STORAGE_KEYS = {
 };
 
 export const SCHEMA_VERSION = 1;
+
+/**
+ * Display name conversion: converts "Avaahan" to "Avahaan" for UI display only.
+ * This keeps all files unchanged while showing the correct name in the interface.
+ */
+export function displayEventName(text: string): string {
+  return text.replace(/Avaahan/g, "Avahaan").replace(/avaahan/g, "avahaan");
+}
+
