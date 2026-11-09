@@ -2,8 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Trophy, CheckCircle, ExternalLink, Download, Layers, Users, Star } from "lucide-react";
-import { commit, getState, useAppState } from "@/lib/store";
-import { assignmentByTeam, toggleTeamFinalist } from "@/lib/logic";
+import { commit, getState, useAppState } from "@/lib/store";import { assignmentByTeam, toggleTeamFinalist } from "@/lib/logic";
 import { exportFinaleCsv } from "@/lib/export";
 import { PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
@@ -104,6 +103,16 @@ function FinalePage() {
         kicker="Finale Round · Selection & Exports"
         title="Finale Selection"
       >
+        <Button
+          variant={app.settings.resultsRevealed ? "destructive" : "teal"}
+          onClick={() => {
+            const next = { ...getState(), settings: { ...getState().settings, resultsRevealed: !app.settings.resultsRevealed } };
+            commit(next);
+            toast.success(app.settings.resultsRevealed ? "Results hidden from public page." : "🎉 Results revealed on public page!");
+          }}
+        >
+          {app.settings.resultsRevealed ? "🙈 Hide Results" : "🎉 Reveal Results"}
+        </Button>
         <Button
           variant="vermilion"
           onClick={() => exportFinaleCsv(app)}

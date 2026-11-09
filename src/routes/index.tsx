@@ -3,7 +3,7 @@ import { useState } from "react";
 import { PartyPopper, Users, Ticket, Sparkles, Tv, Target, Lock, CircleCheck } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
 import { commit, getState, useAppState, useStoreLoaded } from "@/lib/store";
-import { registerTeam, registrationState } from "@/lib/logic";
+import { registerTeam, registrationState, assignmentByTeam } from "@/lib/logic";
 import { TeamForm } from "@/components/registration/TeamForm";
 import { PptSubmissionForm } from "@/components/registration/PptSubmissionForm";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ideathon · Avaahan '26 — Register your team" },
-      { name: "description", content: "Register your team for the intra-college Ideathon by Phoenix, NSEC — part of Avaahan '26." },
-      { property: "og:title", content: "Ideathon · Avaahan '26" },
+      { title: "Ideathon · Avahaan '26 — Register your team" },
+      { name: "description", content: "Register your team for the intra-college Ideathon by Phoenix, NSEC — part of Avahaan '26." },
+      { property: "og:title", content: "Ideathon · Avahaan '26" },
       { property: "og:description", content: "Form a team of 2–4 and register for the Ideathon by Phoenix, NSEC." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -56,7 +56,14 @@ function PublicPage() {
               <span className="text-muted-foreground">by Phoenix · NSEC</span>
             </span>
           </div>
-          <Button size="sm" onClick={scrollToForm}>Register</Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={scrollToForm}>Register</Button>
+            {app.settings.resultsRevealed && (
+              <Button size="sm" variant="secondary" onClick={() => document.getElementById("finalists")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                Top 20 Teams
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -129,7 +136,7 @@ function PublicPage() {
             {config.eventName}
           </h1>
           
-          <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC</p>
+          <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC · Curated by Cybernix</p>
           
           {config.tagline && <p className="font-deco mt-4 text-2xl text-cream italic">{config.tagline}</p>}
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-cream/95 backdrop-blur-sm bg-ink/20 rounded-lg p-4">{config.description}</p>
@@ -138,6 +145,12 @@ function PublicPage() {
             <Button size="lg" variant="secondary" onClick={scrollToForm} disabled={loaded && status !== "open"} className="font-bold text-lg">
               <Ticket /> {status === "open" || !loaded ? "Register your team" : status === "full" ? "Registrations full" : "Registration closed"}
             </Button>
+            {app.settings.resultsRevealed && (
+              <Button size="lg" variant="outline" className="font-bold text-lg border-haldi text-haldi hover:bg-haldi hover:text-ink"
+                onClick={() => document.getElementById("finalists")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                🏆 View Top 20 Teams
+              </Button>
+            )}
             <div className="brut-sm bg-haldi text-ink px-4 py-2 rounded-lg font-bold">
               <p className="font-mono text-sm">{loaded ? app.teams.length : "—"} / {config.registrationCapacity} teams</p>
             </div>
@@ -193,6 +206,10 @@ function PublicPage() {
             <p className="text-xs sm:text-sm text-cream/90 bg-ink/20 p-3 border-l-4 border-haldi">
               Team leader must be member #1. All members will be contacted for domain updates and round schedules.
             </p>
+            <div className="brut-sm bg-vermilion/80 border-2 border-haldi p-3 text-xs text-cream">
+              <p className="font-black uppercase tracking-wide mb-1">⚠️ Disclaimer</p>
+              <p>Duplicate registrations with separate emails for the same team will result in cancellation of <strong>all</strong> registrations of that team. Register only once.</p>
+            </div>
           </aside>
 
           <div className="brut-lg bg-cream p-4 sm:p-8">
@@ -334,17 +351,69 @@ function PublicPage() {
         </div>
       </section>
 
+      {/* Top 20 Finalists Section — only visible after admin reveals results */}
+      {app.settings.resultsRevealed && (() => {
+        const asg = assignmentByTeam(app);
+        const finalists = app.teams.filter(t => t.isFinalist);
+        return (
+          <section id="finalists" className="scroll-mt-12 border-t-[3px] border-ink bg-maroon pattern-jaali">
+            <div className="band-chevron h-3 border-b-[3px] border-ink" />
+            <div className="mx-auto max-w-6xl px-4 py-16">
+              <div className="text-center mb-10">
+                <p className="font-deco text-haldi uppercase tracking-widest mb-2">Grand Finale</p>
+                <h2 className="font-hero text-6xl sm:text-8xl text-haldi [text-shadow:4px_4px_0_var(--ink)]">Top 20 Teams</h2>
+                <p className="text-cream/80 mt-3 text-sm">{finalists.length} of 20 teams selected · 2 per domain</p>
+              </div>
+              {finalists.length === 0 ? (
+                <p className="text-center text-cream/60 py-10">Results will appear here once finalists are announced.</p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {finalists.map((t, i) => {
+                    const a = asg.get(t.id);
+                    return (
+                      <div key={t.id} className="brut bg-cream text-ink p-4 flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-bold text-muted-foreground">{t.registrationId}</span>
+                          <span className="bg-haldi text-ink text-[10px] font-black px-2 py-0.5 uppercase">#{i + 1}</span>
+                        </div>
+                        <p className="font-hero text-2xl leading-tight">{t.name}</p>
+                        {a && <p className="text-xs font-bold uppercase text-vermilion">{a.domainLabel}</p>}
+                        <p className="text-xs text-muted-foreground">{t.members.length} members</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })()}
+
       <footer className="border-t-[3px] border-ink bg-ink text-cream">
         <div className="band-chevron h-3" />
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto max-w-6xl px-4 py-10 flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="flex items-center gap-4">
             <img src={EVENT_ASSETS.logo} alt={config.parentEventName} className="h-10 w-auto" />
             <div className="text-sm">
               <p className="font-bold">{config.organiserName}</p>
               <p className="text-cream/70">{config.institutionName}</p>
+              <p className="text-cream/50 text-xs mt-1">Curated by Cybernix</p>
             </div>
           </div>
-          <p className="text-xs text-cream/60">{config.footerNote || `${config.eventName} · ${config.parentEventName}`}</p>
+          <div className="text-sm">
+            <p className="font-black uppercase tracking-wider text-haldi text-xs mb-3">Contact Organizers</p>
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <span className="font-bold text-cream">Ankit Talukdar</span>
+                <a href="tel:+919903718955" className="font-mono text-cream/80 hover:text-haldi transition-colors">+91 99037 18955</a>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-bold text-cream">Supriti Mishra</span>
+                <a href="tel:+919733809608" className="font-mono text-cream/80 hover:text-haldi transition-colors">+91 97338 09608</a>
+              </div>
+            </div>
+          </div>
+          <p className="text-xs text-cream/60 md:self-end">{config.footerNote || `${config.eventName} · Avahaan '26`}</p>
         </div>
       </footer>
     </div>

@@ -10,6 +10,7 @@ interface Team {
   id: string;
   registrationId: string;
   name: string;
+  hasPpt: boolean;
 }
 
 interface PptSubmissionFormProps {
@@ -40,6 +41,7 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
             id: t.id,
             registrationId: t.registration_id,
             name: t.name,
+            hasPpt: !!t.ppt_link,
           }));
           setTeams(teamsList.sort((a, b) => a.registrationId.localeCompare(b.registrationId)));
         }
@@ -53,8 +55,12 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
     fetchTeams();
   }, []);
 
+  const selectedTeam = teams.find(t => t.registrationId === registrationId);
+  const alreadySubmitted = selectedTeam?.hasPpt ?? false;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (alreadySubmitted) return; // block double submission
     setSubmitting(true);
     setResult(null);
 
@@ -106,8 +112,8 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
             </SelectTrigger>
             <SelectContent>
               {teams.map((team) => (
-                <SelectItem key={team.id} value={team.registrationId} className="font-mono">
-                  {team.registrationId} - {team.name}
+                <SelectItem key={team.id} value={team.registrationId} className="font-mono" disabled={team.hasPpt}>
+                  {team.registrationId} - {team.name}{team.hasPpt ? " ✓ Already submitted" : ""}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -138,7 +144,7 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
 
       <div className="space-y-1.5">
         <Label htmlFor="ppt-link" className="text-sm font-bold uppercase tracking-wider">
-          PPT Drive Link <span className="text-destructive">*</span>
+          PPT Drive Link (PDF only) <span className="text-destructive">*</span>
         </Label>
         <Input
           id="ppt-link"
@@ -147,12 +153,22 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
           value={pptLink}
           onChange={(e) => setPptLink(e.target.value)}
           required
-          disabled={submitting}
+          disabled={submitting || alreadySubmitted}
         />
         <p className="text-xs text-muted-foreground">
-          Share your Google Drive link with "Anyone with the link can view" access
+          Share your Google Drive link with "Anyone with the link can view" access. <strong>Format: PDF only.</strong>
         </p>
       </div>
+
+      {alreadySubmitted && (
+        <div className="brut-sm flex items-start gap-3 bg-amber-50 border-2 border-amber-600 p-4">
+          <AlertCircle className="size-5 shrink-0 mt-0.5 text-amber-600" />
+          <div>
+            <p className="font-bold text-sm text-amber-900">Already submitted</p>
+            <p className="text-sm mt-1 text-amber-800">Your team has already submitted a PPT. Only one submission is allowed per team. Contact the organizers if you need to update it.</p>
+          </div>
+        </div>
+      )}
 
       {result?.error && (
         <div className="brut-sm flex items-start gap-3 bg-red-100 border-2 border-red-700 p-4" style={{ color: '#7f1d1d' }}>
@@ -177,7 +193,7 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
       <div className="flex gap-3 pt-2">
         <Button
           type="submit"
-          disabled={submitting || !registrationId || !email || !pptLink}
+          disabled={submitting || !registrationId || !email || !pptLink || alreadySubmitted}
           className="flex-1"
         >
           <Upload className="size-4" />
@@ -188,18 +204,10 @@ export function PptSubmissionForm({ onSubmit, isOpen }: PptSubmissionFormProps) 
       <div className="brut-sm bg-haldi/20 border-2 border-haldi p-4 text-sm">
         <p className="font-bold text-xs uppercase tracking-wider mb-2">Important Notes:</p>
         <ul className="space-y-1 text-xs">
-          <li className="flex gap-2">
-            <span className="text-haldi">•</span>
-            <span>Make sure your Drive link is publicly accessible</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="text-haldi">•</span>
-            <span>You can resubmit to update your PPT link</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="text-haldi">•</span>
-            <span>Your submission will appear in the admin dashboard instantly</span>
-          </li>
+          <li className="flex gap-2"><span className="text-haldi">•</span><span>Make sure your Drive link is publicly accessible</span></li>
+          <li className="flex gap-2"><span className="text-haldi">•</span><span><strong>Format: PDF only.</strong> No PPTX, no Google Slides links.</span></li>
+          <li className="flex gap-2"><span className="text-haldi">•</span><span><strong>One submission per team.</strong> You cannot resubmit — contact organizers to update.</span></li>
+          <li className="flex gap-2"><span className="text-haldi">•</span><span>Your submission will appear in the admin dashboard instantly</span></li>
         </ul>
       </div>
     </form>

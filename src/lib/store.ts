@@ -20,7 +20,7 @@ function blankState(): AppState {
   return {
     version: 1,
     config: DEFAULT_CONFIG,
-    settings: { registrationOpen: true, soundEnabled: true, pptSubmissionOpen: false },
+    settings: { registrationOpen: true, soundEnabled: true, pptSubmissionOpen: false, resultsRevealed: false },
     teams: [],
     domains: [],
     assignments: [],
@@ -67,6 +67,9 @@ export function commit(next: AppState): Result {
   }
   if (state.settings.registrationOpen !== next.settings.registrationOpen) {
     updateBackendSetting("registration_open", next.settings.registrationOpen);
+  }
+  if (state.settings.resultsRevealed !== next.settings.resultsRevealed) {
+    updateBackendSetting("results_revealed", next.settings.resultsRevealed);
   }
 
   state = next;
@@ -183,11 +186,13 @@ export async function syncSettingsFromBackend(): Promise<void> {
       ...state.settings,
       pptSubmissionOpen: s.ppt_submission_open || false,
       registrationOpen: s.registration_open !== false,
+      resultsRevealed: s.results_revealed || false,
     };
 
     if (
       state.settings.pptSubmissionOpen !== next.pptSubmissionOpen ||
-      state.settings.registrationOpen !== next.registrationOpen
+      state.settings.registrationOpen !== next.registrationOpen ||
+      state.settings.resultsRevealed !== next.resultsRevealed
     ) {
       state = { ...state, settings: next };
       emit();

@@ -35,7 +35,8 @@ export async function runStartupMigrations(pool) {
       INSERT INTO settings (key, value) 
       VALUES 
         ('ppt_submission_open', 'false'),
-        ('registration_open', 'true')
+        ('registration_open', 'true'),
+        ('results_revealed', 'false')
       ON CONFLICT (key) DO NOTHING;
     `);
     logger.info('✅ Default settings verified');

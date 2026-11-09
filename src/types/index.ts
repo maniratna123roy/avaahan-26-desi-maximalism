@@ -93,6 +93,7 @@ export interface AppSettings {
   registrationOpen: boolean;
   soundEnabled: boolean;
   pptSubmissionOpen: boolean;
+  resultsRevealed: boolean;
 }
 
 export interface AppState {
