@@ -31,6 +31,12 @@ settingsRouter.put('/:key', async (req, res, next) => {
   const { value } = req.body;
   
   try {
+    // Validate request body
+    if (value === undefined || value === null) {
+      logger.warn('Setting update missing value', { key, body: req.body });
+      return res.status(400).json({ error: 'Missing required field: value' });
+    }
+    
     logger.info('Setting update request', { key, value });
     
     // Validate allowed settings
@@ -40,7 +46,7 @@ settingsRouter.put('/:key', async (req, res, next) => {
     }
     
     // Convert value to string for storage
-    const valueStr = typeof value === 'boolean' ? String(value) : value;
+    const valueStr = typeof value === 'boolean' ? String(value) : String(value);
     
     const result = await pool.query(
       'UPDATE settings SET value = $1, updated_at = NOW() WHERE key = $2 RETURNING *',
