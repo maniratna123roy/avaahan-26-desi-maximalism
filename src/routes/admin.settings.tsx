@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { commit, getState, resetBackendData, useAppState } from "@/lib/store";
-import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains, populateMockData, setPptSubmissionOpen } from "@/lib/logic";
+import { clearRegistrations, fullReset, parseState, resetAllocations, resetDomains, setPptSubmissionOpen } from "@/lib/logic";
 import { exportBackup } from "@/lib/export";
 import { setPasscode, verifyPasscode } from "@/lib/auth";
 import { ConfirmDialog, Notice, PageHeader } from "@/components/admin/AdminUI";
@@ -171,13 +171,52 @@ function SettingsPage() {
       <section>
         <h2 className="font-hero mb-4 text-4xl">Testing & Demo</h2>
         <div className="brut flex flex-wrap items-center gap-3 bg-card p-5">
-          <Button variant="secondary" onClick={() => {
-            const s = getState();
-            const next = populateMockData(s);
-            const r = commit(next);
-            r.ok
-              ? toast.success(`Populated ${next.teams.length} mock teams across 10 domains! Ready for testing.`)
-              : toast.error(r.error);
+        <Button variant="secondary" onClick={async () => {
+            const { getApiUrl } = await import('@/lib/api');
+            const { syncTeamsFromBackend } = await import('@/lib/store');
+            const apiUrl = getApiUrl();
+
+            const firstNames = ["Arjun","Priya","Rahul","Sneha","Vikram","Ananya","Rohan","Kavya","Aditya","Pooja","Karthik","Divya","Sayan","Riya","Arnab","Shreya","Tanmoy","Ishita","Debraj","Moumita","Souvik","Swati","Subhojit","Aparajita","Nilanjan"];
+            const lastNames = ["Roy","Sharma","Das","Patel","Ghosh","Singh","Kumar","Mukherjee","Bose","Chatterjee","Dey","Saha","Banerjee","Gupta","Nair","Iyer","Mondal","Biswas","Paul","Sen","Mitra","Chakraborty","Pal","Karmakar","Mandal"];
+            const branches = ["CSE","ECE","ME","CE","EE","IT","EIE","MCA"];
+            const years = ["1st Year","2nd Year","3rd Year","4th Year"];
+            const prefixes = ["Team","Club","Crew","Squad","Force","Gang","Unit","Pack","Tribe","Band","Group","Guild"];
+            const suffixes = ["Alpha","Beta","Gamma","Delta","Sigma","Omega","Prime","Zero","One","X","Nexus","Pulse","Surge","Spark","Blaze","Nova","Orbit","Apex","Flux","Core","Edge","Cipher","Storm","Byte","Void"];
+
+            // Random count 50–75, unique every time via timestamp seed
+            const count = 50 + Math.floor(Math.random() * 26);
+            const ts = Date.now(); // ensures uniqueness across multiple populate runs
+            let success = 0, fail = 0;
+
+            const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+
+            toast.info(`Registering ${count} mock teams… this may take ~30s`);
+
+            for (let i = 0; i < count; i++) {
+              // Unique team name: prefix + suffix + timestamp slice so re-running never collides
+              const teamName = `${pick(prefixes)} ${pick(suffixes)} ${String(ts).slice(-4)}${i + 1}`;
+              const memberCount = Math.random() > 0.4 ? 3 : 2;
+              const members = Array.from({ length: memberCount }, (_, m) => ({
+                name: `${pick(firstNames)} ${pick(lastNames)}`,
+                // Unique email: ts + i + m guarantees no collision even across runs
+                email: `mock.${ts}.${i}.${m}@test.ideathon.dev`,
+                academicYear: pick(years),
+                branch: pick(branches),
+              }));
+              const phone = String(Math.floor(Math.random() * 9000000000) + 1000000000);
+
+              try {
+                const res = await fetch(`${apiUrl}/api/teams`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ teamName, leaderPhone: phone, members }),
+                });
+                if (res.ok) { success++; } else { fail++; console.warn(`Mock team ${teamName} failed:`, await res.text()); }
+              } catch (e) { fail++; console.warn(e); }
+            }
+
+            await syncTeamsFromBackend();
+            toast.success(`Done! ${success}/${count} mock teams registered${fail > 0 ? ` (${fail} failed — check console)` : ""}.`);
           }}>Populate mock data (50–75 teams)</Button>
           <p className="w-full text-xs text-muted-foreground">Generates a realistic test dataset of 50 to 75 teams with members, branches, and PPT links.</p>
         </div>
