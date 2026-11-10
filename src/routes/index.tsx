@@ -211,6 +211,49 @@ function PublicPage() {
               <p className="font-black uppercase tracking-wide mb-1">⚠️ Disclaimer</p>
               <p>Duplicate registrations with separate emails for the same team will result in cancellation of <strong>all</strong> registrations of that team. Register only once.</p>
             </div>
+
+            {/* PPT Template Section */}
+            <div className="mt-6 pt-6 border-t-2 border-cream/30">
+              <h3 className="font-hero text-xl text-haldi mb-3">PPT Submission</h3>
+              <a 
+                href={config.canvaTemplateLink} 
+                target="_blank" 
+                rel="noreferrer"
+                className="inline-block w-full"
+              >
+                <button className="w-full brut-sm bg-haldi text-ink font-bold py-3 px-4 rounded-lg hover:bg-haldi/90 transition-colors uppercase tracking-wide">
+                  📎 Access PPT Template on Canva
+                </button>
+              </a>
+              
+              <ol className="mt-4 space-y-2 text-xs sm:text-sm">
+                <li className="flex gap-2">
+                  <span className="font-bold text-haldi min-w-fit">1.</span>
+                  <span>Download the PPT from the Canva link</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-haldi min-w-fit">2.</span>
+                  <span>Import the PPT in Canva</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-haldi min-w-fit">3.</span>
+                  <span>Edit PPT with your own content</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-haldi min-w-fit">4.</span>
+                  <span>Convert it to a PDF</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-haldi min-w-fit">5.</span>
+                  <span>Share the Google Drive link (Anyone with the link)</span>
+                </li>
+              </ol>
+
+              <div className="mt-4 brut-sm bg-pink/20 border-2 border-pink p-3 text-xs rounded">
+                <p className="font-bold text-pink mb-1">⚠️ Important</p>
+                <p className="text-cream">PPT template should be strictly followed. Submissions not adhering to the template may not be accepted.</p>
+              </div>
+            </div>
           </aside>
 
           <div className="brut-lg bg-cream p-4 sm:p-8">

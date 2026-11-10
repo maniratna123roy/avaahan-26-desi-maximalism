@@ -29,6 +29,7 @@ export const DEFAULT_CONFIG: EventConfig = {
   domainCount: 10,
   teamsPerDomain: 999,
   registrationIdPrefix: "AVH-IDEA",
+  canvaTemplateLink: "https://www.canva.com/design/DAHZ-IH-rHs/QOWYZYcZNi3jcsyVFs0v0g/edit", // Replace with actual Canva link
 };
 
 export const STORAGE_KEYS = {

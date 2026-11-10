@@ -15,6 +15,7 @@ export interface EventConfig {
   domainCount: number;
   teamsPerDomain: number;
   registrationIdPrefix: string;
+  canvaTemplateLink: string;
 }
 
 export interface Member {
