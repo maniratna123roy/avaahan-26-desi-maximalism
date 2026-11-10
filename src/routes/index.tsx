@@ -448,12 +448,12 @@ function PublicPage() {
             <p className="font-black uppercase tracking-wider text-haldi text-xs mb-3">Contact Organizers</p>
             <div className="space-y-2">
               <div className="flex items-center gap-3">
-                <span className="font-bold text-cream">Ankit Talukdar</span>
-                <a href="tel:+919903718955" className="font-mono text-cream/80 hover:text-haldi transition-colors">+91 99037 18955</a>
+                <span className="font-bold text-cream">Maniratna Roy</span>
+                <a href="tel:+917384896860" className="font-mono text-cream/80 hover:text-haldi transition-colors">+91 73848 96860</a>
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-bold text-cream">Supriti Mishra</span>
-                <a href="tel:+919733809608" className="font-mono text-cream/80 hover:text-haldi transition-colors">+91 97338 09608</a>
+                <span className="font-bold text-cream">Ankit Talukdar</span>
+                <a href="tel:+919903718955" className="font-mono text-cream/80 hover:text-haldi transition-colors">+91 99037 18955</a>
               </div>
             </div>
           </div>
