@@ -182,6 +182,8 @@ export async function syncDomainsFromBackend(): Promise<void> {
     const data = await res.json();
     if (!Array.isArray(data.domains)) return;
 
+    console.log(`📥 Fetched ${data.domains.length} domains from backend`);
+
     const domains = data.domains.map((d: any, i: number) => ({
       id: d.id,
       name: d.name,
@@ -192,6 +194,8 @@ export async function syncDomainsFromBackend(): Promise<void> {
       createdAt: d.created_at || new Date().toISOString(),
       updatedAt: d.updated_at || new Date().toISOString(),
     }));
+
+    console.log("📋 Synced domains:", domains.map(d => ({ id: d.id, name: d.name })));
 
     state = { ...state, domains };
     emit();
