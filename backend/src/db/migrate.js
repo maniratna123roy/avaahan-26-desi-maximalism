@@ -146,16 +146,16 @@ export async function migrate() {
 
     // Seed default domains (Phase 1)
     const defaultDomains = [
-      { name: 'Web Development', capacity: 2, description: 'Frontend, Backend, Full-stack development' },
-      { name: 'Mobile Development', capacity: 2, description: 'Android, iOS, Cross-platform' },
-      { name: 'Data Science', capacity: 2, description: 'ML, AI, Data Analytics' },
-      { name: 'Cloud & DevOps', capacity: 2, description: 'AWS, GCP, Azure, Infrastructure' },
-      { name: 'Cybersecurity', capacity: 2, description: 'Network Security, Application Security' },
-      { name: 'UI/UX Design', capacity: 2, description: 'Product Design, User Experience' },
-      { name: 'Game Development', capacity: 2, description: 'Game engines, Game design' },
-      { name: 'IoT & Embedded', capacity: 2, description: 'Hardware, Microcontrollers' },
-      { name: 'Blockchain', capacity: 2, description: 'Smart Contracts, Crypto' },
-      { name: 'Open Category', capacity: 2, description: 'Any innovative technology' },
+      { name: 'Inclusive Public Infrastructure & Universal Design', capacity: 2, description: 'Public infrastructure is often designed without considering the needs of elderly people, persons with disabilities, children, and individuals with temporary mobility limitations. This creates opportunities to redesign public spaces and make them more accessible and inclusive.' },
+      { name: 'Civic Technology & E-Governance', capacity: 2, description: 'Government services often involve complicated procedures, multiple departments, lengthy documentation, and limited transparency. This domain encourages to improve existing public-service delivery systems and make governance more accessible and efficient.' },
+      { name: 'Disaster Management & Emergency Response', capacity: 2, description: 'Natural disasters and emergencies create challenges involving communication, evacuation, rescue coordination, and resource distribution. There is significant scope for developing solutions that improve emergency responses.' },
+      { name: 'Smart Agriculture & Precision Farming', capacity: 2, description: 'Farmers often face difficulties related to crop diseases, unpredictable weather, irrigation, soil quality, and inefficient resource utilisation. This domain encourages the development of affordable technologies that improve agricultural productivity and reduce losses.' },
+      { name: 'Legal Technology & Access to Justice', capacity: 2, description: 'Many people are unaware of their legal rights, the remedies available to them, or the correct legal procedures to follow when facing complex situations. Even when legal protections exist, people may struggle to access them because of complicated documentation, lack of legal awareness, language barriers, and the cost of professional assistance.' },
+      { name: 'Food Supply Chain Intelligence & Post-Harvest Loss Prevention', capacity: 2, description: 'Preventing food spoilage between farms, storage facilities, transporters, retailers, and consumers.' },
+      { name: 'Skill Development & Workforce Readiness', capacity: 2, description: 'There is often a mismatch between what students learn academically and what employers actually expect.' },
+      { name: 'Quantum Computing & Next-Generation Computational Solutions', capacity: 2, description: 'Exploring advanced computational approaches to solve complex problems involving optimisation, simulation, cryptography, and scientific research.' },
+      { name: 'Augmented Reality, Virtual Reality & Immersive Experiences', capacity: 2, description: 'Using immersive technologies to improve training, education, industrial operations, healthcare simulations, and spatial interaction.' },
+      { name: 'Cybersecurity, Digital Privacy & Cyber Resilience', capacity: 2, description: 'Protecting individuals, organisations, and digital infrastructure against cyberattacks, online fraud, identity theft, data breaches, and unauthorised access. This domain encourages participants to develop solutions that improve digital security and privacy.' },
     ];
 
     for (let i = 0; i < defaultDomains.length; i++) {
