@@ -12,6 +12,21 @@ import { getApiUrl } from "./api";
  * and handled separately in auth.ts.
  */
 
+// Admin token storage for backend requests
+let adminToken: string | null = null;
+
+export function setAdminToken(token: string) {
+  adminToken = token;
+  sessionStorage.setItem("admin_token", token);
+}
+
+export function getAdminToken(): string | null {
+  if (adminToken) return adminToken;
+  const stored = sessionStorage.getItem("admin_token");
+  if (stored) adminToken = stored;
+  return adminToken;
+}
+
 export async function obtainAdminToken(password: string = "comeletsrise"): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
