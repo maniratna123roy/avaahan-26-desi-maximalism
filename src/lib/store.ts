@@ -72,6 +72,15 @@ export function commit(next: AppState): Result {
     updateBackendSetting("results_revealed", next.settings.resultsRevealed);
   }
 
+  // Sync domain changes to backend if any domains were updated
+  const oldDomainMap = new Map(state.domains.map((d) => [d.id, d]));
+  for (const domain of next.domains) {
+    const oldDomain = oldDomainMap.get(domain.id);
+    if (oldDomain && (oldDomain.name !== domain.name || oldDomain.description !== domain.description)) {
+      updateDomainBackend(domain.id, domain.name, domain.description);
+    }
+  }
+
   state = next;
   emit();
   return { ok: true, value: undefined };
@@ -220,6 +229,20 @@ export async function updateBackendSetting(key: string, value: boolean): Promise
 // ---------------------------------------------------------------------------
 // Backend write helpers (called by UI actions)
 // ---------------------------------------------------------------------------
+
+export async function updateDomainBackend(domainId: string, name: string, description: string): Promise<boolean> {
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/domains/${domainId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 export async function updateTeamPptBackend(teamId: string, pptLink: string): Promise<boolean> {
   try {
