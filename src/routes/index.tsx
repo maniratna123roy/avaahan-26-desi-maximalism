@@ -198,7 +198,6 @@ function PublicPage() {
             </h2>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-3">
               <InfoRow label="Team size" value={`${config.minTeamSize}–${config.maxTeamSize} members`} />
-              <InfoRow label="Capacity" value={`${config.registrationCapacity} teams`} />
               <InfoRow label="Registered" value={loaded ? `${app.teams.length} teams` : "—"} />
               <div className="col-span-2 pt-1 sm:pt-0">
                 <StatusPill status={status} loaded={loaded} />
