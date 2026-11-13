@@ -82,6 +82,7 @@ export async function migrate() {
         name VARCHAR(255) NOT NULL UNIQUE,
         description TEXT,
         capacity INT DEFAULT 2,
+        "order" INT DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -157,10 +158,11 @@ export async function migrate() {
       { name: 'Open Category', capacity: 2, description: 'Any innovative technology' },
     ];
 
-    for (const domain of defaultDomains) {
+    for (let i = 0; i < defaultDomains.length; i++) {
+      const domain = defaultDomains[i];
       await client.query(
-        'INSERT INTO domains (name, description, capacity) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
-        [domain.name, domain.description, domain.capacity]
+        'INSERT INTO domains (name, description, capacity, "order") VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
+        [domain.name, domain.description, domain.capacity, i + 1]
       );
     }
 

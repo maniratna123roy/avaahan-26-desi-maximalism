@@ -199,18 +199,18 @@ export async function syncDomainsFromBackend(): Promise<void> {
 
     console.log(`📥 Fetched ${data.domains.length} domains from backend`);
 
-    const domains = data.domains.map((d: any, i: number) => ({
+    const domains = data.domains.map((d: any) => ({
       id: d.id,
       name: d.name,
       description: d.description || "",
       capacity: d.capacity || 999,
-      order: i + 1,
+      order: d.order || 1,
       active: true,
       createdAt: d.created_at || new Date().toISOString(),
       updatedAt: d.updated_at || new Date().toISOString(),
     }));
 
-    console.log("📋 Synced domains:", domains.map(d => ({ id: d.id, name: d.name })));
+    console.log("📋 Synced domains:", domains.map(d => ({ id: d.id, name: d.name, order: d.order })));
 
     state = { ...state, domains };
     emit();

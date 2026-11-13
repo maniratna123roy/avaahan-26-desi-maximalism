@@ -17,7 +17,7 @@ domainsRouter.get('/', async (req, res, next) => {
   const pool = req.app.locals.pool;
   
   try {
-    const result = await pool.query('SELECT * FROM domains ORDER BY name');
+    const result = await pool.query('SELECT * FROM domains ORDER BY "order" ASC, name ASC');
     
     res.json({
       domains: result.rows,

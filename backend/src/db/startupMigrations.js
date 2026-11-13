@@ -18,6 +18,13 @@ export async function runStartupMigrations(pool) {
     `);
     logger.info('✅ PPT columns verified');
 
+    // 1b. Add order column to domains table (if not exists)
+    await client.query(`
+      ALTER TABLE domains 
+      ADD COLUMN IF NOT EXISTS "order" INT DEFAULT 1;
+    `);
+    logger.info('✅ Domains order column verified');
+
     // 2. Create settings table (if not exists)
     await client.query(`
       CREATE TABLE IF NOT EXISTS settings (
