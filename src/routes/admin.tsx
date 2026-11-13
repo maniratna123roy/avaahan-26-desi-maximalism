@@ -4,7 +4,7 @@ import { LayoutDashboard, Users, Layers, Dices, History, Trophy, Download, Setti
 import { EVENT_ASSETS } from "@/config/event";
 import { toDisplayName } from "@/lib/displayNames";
 import { endSession, hasSession, startSession, verifyPasscode } from "@/lib/auth";
-import { getLoadMessages, useAppState, useStoreLoaded } from "@/lib/store";
+import { getLoadMessages, useAppState, useStoreLoaded, obtainAdminToken } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Field, inputCls } from "@/components/registration/TeamForm";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,13 @@ function AdminLayout() {
   useEffect(() => {
     setAuth(hasSession() ? "in" : "login");
   }, []);
+
+  useEffect(() => {
+    // Get admin token when in admin section
+    if (auth === "in") {
+      obtainAdminToken();
+    }
+  }, [auth]);
 
   if (auth === "checking") return <div className="min-h-screen bg-maroon" />;
   if (auth !== "in") return <Gate onDone={() => setAuth("in")} />;

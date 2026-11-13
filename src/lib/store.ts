@@ -12,6 +12,26 @@ import { getApiUrl } from "./api";
  * and handled separately in auth.ts.
  */
 
+export async function obtainAdminToken(password: string = "comeletsrise"): Promise<boolean> {
+  try {
+    const apiUrl = getApiUrl();
+    const res = await fetch(`${apiUrl}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adminId: "default", password }),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (data.token) {
+      setAdminToken(data.token);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // In-memory state
 // ---------------------------------------------------------------------------
@@ -233,9 +253,14 @@ export async function updateBackendSetting(key: string, value: boolean): Promise
 export async function updateDomainBackend(domainId: string, name: string, description: string): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
+    const token = getAdminToken();
+    const headers: HeadersInit = { "Content-Type": "application/json" };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
     const res = await fetch(`${apiUrl}/api/domains/${domainId}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ name, description }),
     });
     return res.ok;
