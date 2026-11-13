@@ -23,7 +23,7 @@ export const DEFAULT_CONFIG: EventConfig = {
     "An intra-college Ideathon organised by Phoenix, the official tech club of NSEC, as part of Avahaan '26. Form a team, register, and find out your domain live at the allocation lottery.",
   footerNote: "",
   heroFont: "Bangers",
-  registrationCapacity: 100,
+  registrationCapacity: 200,
   minTeamSize: 2,
   maxTeamSize: 3,
   domainCount: 10,

@@ -153,7 +153,7 @@ function PublicPage() {
               </Button>
             )}
             <div className="brut-sm bg-haldi text-ink px-4 py-2 rounded-lg font-bold">
-              <p className="font-mono text-sm">{loaded ? app.teams.length : "—"} / {config.registrationCapacity} teams</p>
+              <p className="font-mono text-sm">{loaded ? app.teams.length : "—"} teams registered</p>
             </div>
           </div>
           
@@ -199,7 +199,7 @@ function PublicPage() {
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-3">
               <InfoRow label="Team size" value={`${config.minTeamSize}–${config.maxTeamSize} members`} />
               <InfoRow label="Capacity" value={`${config.registrationCapacity} teams`} />
-              <InfoRow label="Registered" value={loaded ? `${app.teams.length} / ${config.registrationCapacity}` : "—"} />
+              <InfoRow label="Registered" value={loaded ? `${app.teams.length} teams` : "—"} />
               <div className="col-span-2 pt-1 sm:pt-0">
                 <StatusPill status={status} loaded={loaded} />
               </div>
