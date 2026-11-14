@@ -541,6 +541,14 @@ function Success({ team, onBack }: { team: Team; onBack: () => void }) {
         <li className="flex gap-2"><CircleCheck className="mt-0.5 size-4 shrink-0 text-success" /> Organisers will announce the live lottery.</li>
         <li className="flex gap-2"><CircleCheck className="mt-0.5 size-4 shrink-0 text-success" /> Your domain is revealed at the draw.</li>
       </ul>
+      <div className="w-full">
+        <a href="https://chat.whatsapp.com/EIoZLjF6QY3GIvTSALKr9e?s=sh&p=a&iam=2" target="_blank" rel="noreferrer" className="w-full block">
+          <Button className="w-full bg-green-500 hover:bg-green-600 text-white font-bold">
+            💬 Join WhatsApp Group
+          </Button>
+        </a>
+        <p className="text-xs text-muted-foreground mt-2 text-center italic">Only leads are requested to join</p>
+      </div>
       <Button variant="outline" onClick={onBack}>Back to top</Button>
     </div>
   );
