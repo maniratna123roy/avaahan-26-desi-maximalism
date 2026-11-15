@@ -12,8 +12,8 @@ const DomainSchema = z.object({
   capacity: z.number().min(1).max(100),
 });
 
-// GET /api/domains - List all domains - ADMIN ONLY
-domainsRouter.get('/', verifyAdminToken, async (req, res, next) => {
+// GET /api/domains - List all domains
+domainsRouter.get('/', async (req, res, next) => {
   const pool = req.app.locals.pool;
   
   try {

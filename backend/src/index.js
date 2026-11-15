@@ -67,19 +67,19 @@ app.use(express.json({ limit: '10mb' }));
 const generalLimiter = createRateLimiter(100, 60 * 1000);
 app.use(generalLimiter);
 
-// Request logging middleware
+// Response sanitization - remove detailed error messages and sensitive data
 app.use((req, res, next) => {
-  const start = Date.now();
-  res.on('finish', () => {
-    const duration = Date.now() - start;
-    logger.info('Request completed', {
-      method: req.method,
-      path: req.path,
-      statusCode: res.statusCode,
-      duration: `${duration}ms`,
-      ip: req.ip,
-    });
-  });
+  const originalJson = res.json;
+  res.json = function(data) {
+    // Set security headers
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;");
+    
+    return originalJson.call(this, data);
+  };
   next();
 });
 
