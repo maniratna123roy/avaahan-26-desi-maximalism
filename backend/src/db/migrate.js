@@ -1,29 +1,29 @@
-import { pool } from './pool.js';
-import { logger } from '../utils/logger.js';
+import { pool } from "./pool.js";
+import { logger } from "../utils/logger.js";
 
 export async function migrate() {
   const client = await pool.connect();
-  
-  try {
-    await client.query('BEGIN');
 
-    logger.info('Running database migrations');
+  try {
+    await client.query("BEGIN");
+
+    logger.info("Running database migrations");
 
     // Drop existing tables (development only)
-    if (process.env.NODE_ENV === 'development') {
-      await client.query('DROP TABLE IF EXISTS activity CASCADE');
-      await client.query('DROP TABLE IF EXISTS assignments CASCADE');
-      await client.query('DROP TABLE IF EXISTS members CASCADE');
-      await client.query('DROP TABLE IF EXISTS teams CASCADE');
-      await client.query('DROP TABLE IF EXISTS domains CASCADE');
-      await client.query('DROP TABLE IF EXISTS admins CASCADE');
+    if (process.env.NODE_ENV === "development") {
+      await client.query("DROP TABLE IF EXISTS activity CASCADE");
+      await client.query("DROP TABLE IF EXISTS assignments CASCADE");
+      await client.query("DROP TABLE IF EXISTS members CASCADE");
+      await client.query("DROP TABLE IF EXISTS teams CASCADE");
+      await client.query("DROP TABLE IF EXISTS domains CASCADE");
+      await client.query("DROP TABLE IF EXISTS admins CASCADE");
     }
 
     // Create extensions
     await client.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
 
     // Create tables
-    
+
     // Admins table (Phase 3)
     await client.query(`
       CREATE TABLE IF NOT EXISTS admins (
@@ -141,37 +141,87 @@ export async function migrate() {
       ON CONFLICT (key) DO NOTHING;
     `);
 
-    await client.query('COMMIT');
-    logger.info('Database migrations completed successfully');
+    await client.query("COMMIT");
+    logger.info("Database migrations completed successfully");
 
     // Seed default domains (Phase 1)
     const defaultDomains = [
-      { name: 'Inclusive Public Infrastructure & Universal Design', capacity: 2, description: 'Public infrastructure is often designed without considering the needs of elderly people, persons with disabilities, children, and individuals with temporary mobility limitations. This creates opportunities to redesign public spaces and make them more accessible and inclusive.' },
-      { name: 'Civic Technology & E-Governance', capacity: 2, description: 'Government services often involve complicated procedures, multiple departments, lengthy documentation, and limited transparency. This domain encourages to improve existing public-service delivery systems and make governance more accessible and efficient.' },
-      { name: 'Disaster Management & Emergency Response', capacity: 2, description: 'Natural disasters and emergencies create challenges involving communication, evacuation, rescue coordination, and resource distribution. There is significant scope for developing solutions that improve emergency responses.' },
-      { name: 'Smart Agriculture & Precision Farming', capacity: 2, description: 'Farmers often face difficulties related to crop diseases, unpredictable weather, irrigation, soil quality, and inefficient resource utilisation. This domain encourages the development of affordable technologies that improve agricultural productivity and reduce losses.' },
-      { name: 'Legal Technology & Access to Justice', capacity: 2, description: 'Many people are unaware of their legal rights, the remedies available to them, or the correct legal procedures to follow when facing complex situations. Even when legal protections exist, people may struggle to access them because of complicated documentation, lack of legal awareness, language barriers, and the cost of professional assistance.' },
-      { name: 'Food Supply Chain Intelligence & Post-Harvest Loss Prevention', capacity: 2, description: 'Preventing food spoilage between farms, storage facilities, transporters, retailers, and consumers.' },
-      { name: 'Skill Development & Workforce Readiness', capacity: 2, description: 'There is often a mismatch between what students learn academically and what employers actually expect.' },
-      { name: 'Quantum Computing & Next-Generation Computational Solutions', capacity: 2, description: 'Exploring advanced computational approaches to solve complex problems involving optimisation, simulation, cryptography, and scientific research.' },
-      { name: 'Augmented Reality, Virtual Reality & Immersive Experiences', capacity: 2, description: 'Using immersive technologies to improve training, education, industrial operations, healthcare simulations, and spatial interaction.' },
-      { name: 'Cybersecurity, Digital Privacy & Cyber Resilience', capacity: 2, description: 'Protecting individuals, organisations, and digital infrastructure against cyberattacks, online fraud, identity theft, data breaches, and unauthorised access. This domain encourages participants to develop solutions that improve digital security and privacy.' },
+      {
+        name: "Inclusive Public Infrastructure & Universal Design",
+        capacity: 2,
+        description:
+          "Public infrastructure is often designed without considering the needs of elderly people, persons with disabilities, children, and individuals with temporary mobility limitations. This creates opportunities to redesign public spaces and make them more accessible and inclusive.",
+      },
+      {
+        name: "Civic Technology & E-Governance",
+        capacity: 2,
+        description:
+          "Government services often involve complicated procedures, multiple departments, lengthy documentation, and limited transparency. This domain encourages to improve existing public-service delivery systems and make governance more accessible and efficient.",
+      },
+      {
+        name: "Disaster Management & Emergency Response",
+        capacity: 2,
+        description:
+          "Natural disasters and emergencies create challenges involving communication, evacuation, rescue coordination, and resource distribution. There is significant scope for developing solutions that improve emergency responses.",
+      },
+      {
+        name: "Smart Agriculture & Precision Farming",
+        capacity: 2,
+        description:
+          "Farmers often face difficulties related to crop diseases, unpredictable weather, irrigation, soil quality, and inefficient resource utilisation. This domain encourages the development of affordable technologies that improve agricultural productivity and reduce losses.",
+      },
+      {
+        name: "Legal Technology & Access to Justice",
+        capacity: 2,
+        description:
+          "Many people are unaware of their legal rights, the remedies available to them, or the correct legal procedures to follow when facing complex situations. Even when legal protections exist, people may struggle to access them because of complicated documentation, lack of legal awareness, language barriers, and the cost of professional assistance.",
+      },
+      {
+        name: "Food Supply Chain Intelligence & Post-Harvest Loss Prevention",
+        capacity: 2,
+        description:
+          "Preventing food spoilage between farms, storage facilities, transporters, retailers, and consumers.",
+      },
+      {
+        name: "Skill Development & Workforce Readiness",
+        capacity: 2,
+        description:
+          "There is often a mismatch between what students learn academically and what employers actually expect.",
+      },
+      {
+        name: "Quantum Computing & Next-Generation Computational Solutions",
+        capacity: 2,
+        description:
+          "Exploring advanced computational approaches to solve complex problems involving optimisation, simulation, cryptography, and scientific research.",
+      },
+      {
+        name: "Augmented Reality, Virtual Reality & Immersive Experiences",
+        capacity: 2,
+        description:
+          "Using immersive technologies to improve training, education, industrial operations, healthcare simulations, and spatial interaction.",
+      },
+      {
+        name: "Cybersecurity, Digital Privacy & Cyber Resilience",
+        capacity: 2,
+        description:
+          "Protecting individuals, organisations, and digital infrastructure against cyberattacks, online fraud, identity theft, data breaches, and unauthorised access. This domain encourages participants to develop solutions that improve digital security and privacy.",
+      },
     ];
 
     for (let i = 0; i < defaultDomains.length; i++) {
       const domain = defaultDomains[i];
       await client.query(
         'INSERT INTO domains (name, description, capacity, "order") VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
-        [domain.name, domain.description, domain.capacity, i + 1]
+        [domain.name, domain.description, domain.capacity, i + 1],
       );
     }
 
-    logger.info('Default domains seeded', { count: defaultDomains.length });
+    logger.info("Default domains seeded", { count: defaultDomains.length });
 
     return true;
   } catch (err) {
-    await client.query('ROLLBACK');
-    logger.error('Migration failed', { error: err.message });
+    await client.query("ROLLBACK");
+    logger.error("Migration failed", { error: err.message });
     throw err;
   } finally {
     client.release();
@@ -179,12 +229,14 @@ export async function migrate() {
 }
 
 // Run migration
-if (process.argv[1].includes('migrate.js')) {
-  migrate().then(() => {
-    console.log('✅ Database migration successful');
-    process.exit(0);
-  }).catch((err) => {
-    console.error('❌ Migration failed:', err.message);
-    process.exit(1);
-  });
+if (process.argv[1].includes("migrate.js")) {
+  migrate()
+    .then(() => {
+      console.log("✅ Database migration successful");
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error("❌ Migration failed:", err.message);
+      process.exit(1);
+    });
 }

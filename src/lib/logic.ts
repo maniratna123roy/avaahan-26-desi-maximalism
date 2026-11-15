@@ -40,7 +40,13 @@ export function createDefaultState(now = new Date().toISOString()): AppState {
   };
 }
 
-function log(state: AppState, type: ActivityType, description: string, entityId?: string, now?: string): Activity[] {
+function log(
+  state: AppState,
+  type: ActivityType,
+  description: string,
+  entityId?: string,
+  now?: string,
+): Activity[] {
   const entry: Activity = {
     id: uid("act"),
     type,
@@ -53,16 +59,21 @@ function log(state: AppState, type: ActivityType, description: string, entityId?
 
 /* ---------- selectors ---------- */
 
-export const confirmedAssignments = (s: AppState) => s.assignments.filter((a) => a.status === "confirmed");
+export const confirmedAssignments = (s: AppState) =>
+  s.assignments.filter((a) => a.status === "confirmed");
 
 export function assignmentByTeam(s: AppState): Map<string, Assignment> {
   return new Map(confirmedAssignments(s).map((a) => [a.teamId, a]));
 }
 
 export const sortedTeams = (s: AppState) =>
-  [...s.teams].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.registrationId.localeCompare(b.registrationId));
+  [...s.teams].sort(
+    (a, b) =>
+      a.createdAt.localeCompare(b.createdAt) || a.registrationId.localeCompare(b.registrationId),
+  );
 
-export const activeDomains = (s: AppState) => [...s.domains].filter((d) => d.active).sort((a, b) => a.order - b.order);
+export const activeDomains = (s: AppState) =>
+  [...s.domains].filter((d) => d.active).sort((a, b) => a.order - b.order);
 
 export type DomainStatus = "pending" | "partial" | "complete";
 
@@ -80,8 +91,7 @@ export function domainStats(s: AppState): DomainStat[] {
     .map((domain) => {
       const assigned = conf.filter((a) => a.domainId === domain.id);
       const remaining = Number.MAX_SAFE_INTEGER;
-      const status: DomainStatus =
-        assigned.length === 0 ? "pending" : "complete";
+      const status: DomainStatus = assigned.length === 0 ? "pending" : "complete";
       return { domain, assigned, remaining, status };
     });
 }
@@ -141,7 +151,8 @@ export function integrityIssues(s: AppState): string[] {
   }
   for (const [tid, n] of perTeam) if (n > 1) issues.push(`Team ${tid} is assigned ${n} times.`);
   for (const d of domainStats(s)) {
-    if (!d.domain.active && d.assigned.length) issues.push(`Archived ${d.domain.name} still has assignments.`);
+    if (!d.domain.active && d.assigned.length)
+      issues.push(`Archived ${d.domain.name} still has assignments.`);
   }
   const unassigned = s.teams.filter((t) => !perTeam.has(t.id));
   if (unassigned.length) issues.push(`${unassigned.length} registered team(s) have no domain.`);
@@ -157,19 +168,30 @@ export function registerTeam(
   s: AppState,
   input: RegistrationInput,
   now = new Date().toISOString(),
-): { ok: true; state: AppState; team: Team } | { ok: false; error: string; fieldErrors?: FieldErrors } {
+):
+  | { ok: true; state: AppState; team: Team }
+  | { ok: false; error: string; fieldErrors?: FieldErrors } {
   if (s.teams.length >= s.config.registrationCapacity)
     return { ok: false, error: "Registration is full — all team slots have been taken." };
-  if (!s.settings.registrationOpen) return { ok: false, error: "Registration is currently closed." };
+  if (!s.settings.registrationOpen)
+    return { ok: false, error: "Registration is currently closed." };
   const { errors, clean } = validateRegistration(input, s.config, s.teams);
-  if (!clean) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors };
+  if (!clean)
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors };
   const seq = s.registrationSequence + 1;
   const team: Team = {
     id: uid("team"),
     registrationId: `${s.config.registrationIdPrefix}-${String(seq).padStart(4, "0")}`,
     name: clean.teamName,
     leaderPhone: clean.leaderPhone,
-    members: clean.members.map((m, i) => ({ id: uid("mem"), name: m.name, email: m.email, academicYear: m.academicYear, branch: m.branch, isLeader: i === 0 })),
+    members: clean.members.map((m, i) => ({
+      id: uid("mem"),
+      name: m.name,
+      email: m.email,
+      academicYear: m.academicYear,
+      branch: m.branch,
+      isLeader: i === 0,
+    })),
     createdAt: now,
     updatedAt: now,
   };
@@ -178,7 +200,13 @@ export function registerTeam(
     teams: [...s.teams, team],
     registrationSequence: seq,
   };
-  next.activity = log(s, "team_registered", `${team.name} registered (${team.registrationId}).`, team.id, now);
+  next.activity = log(
+    s,
+    "team_registered",
+    `${team.name} registered (${team.registrationId}).`,
+    team.id,
+    now,
+  );
   return { ok: true, state: next, team };
 }
 
@@ -191,7 +219,8 @@ export function editTeam(
   const existing = s.teams.find((t) => t.id === teamId);
   if (!existing) return { ok: false, error: "Team not found." };
   const { errors, clean } = validateRegistration(input, s.config, s.teams, teamId);
-  if (!clean) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors };
+  if (!clean)
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors };
   const updated: Team = {
     ...existing,
     name: clean.teamName,
@@ -214,13 +243,23 @@ export function editTeam(
       assignments: s.assignments.map((a) =>
         a.teamId === teamId && a.status === "confirmed" ? { ...a, teamLabel: updated.name } : a,
       ),
-      activity: log(s, "team_edited", `${updated.name} (${updated.registrationId}) was edited.`, teamId, now),
+      activity: log(
+        s,
+        "team_edited",
+        `${updated.name} (${updated.registrationId}) was edited.`,
+        teamId,
+        now,
+      ),
     },
   };
 }
 
 /** Deletes a team. Any confirmed assignment is revoked (kept in history), freeing that domain slot. */
-export function deleteTeam(s: AppState, teamId: string, now = new Date().toISOString()): Result<AppState> {
+export function deleteTeam(
+  s: AppState,
+  teamId: string,
+  now = new Date().toISOString(),
+): Result<AppState> {
   const team = s.teams.find((t) => t.id === teamId);
   if (!team) return { ok: false, error: "Team not found." };
   const assignments = s.assignments.map((a) =>
@@ -229,10 +268,25 @@ export function deleteTeam(s: AppState, teamId: string, now = new Date().toISOSt
       : a,
   );
   const hadAssignment = assignments.some((a, i) => a !== s.assignments[i]);
-  let activity = log(s, "team_deleted", `${team.name} (${team.registrationId}) was deleted.`, teamId, now);
+  let activity = log(
+    s,
+    "team_deleted",
+    `${team.name} (${team.registrationId}) was deleted.`,
+    teamId,
+    now,
+  );
   if (hadAssignment)
-    activity = log({ ...s, activity }, "assignment_revoked", `${team.name}'s domain assignment was revoked (team deleted).`, teamId, now);
-  return { ok: true, value: { ...s, teams: s.teams.filter((t) => t.id !== teamId), assignments, activity } };
+    activity = log(
+      { ...s, activity },
+      "assignment_revoked",
+      `${team.name}'s domain assignment was revoked (team deleted).`,
+      teamId,
+      now,
+    );
+  return {
+    ok: true,
+    value: { ...s, teams: s.teams.filter((t) => t.id !== teamId), assignments, activity },
+  };
 }
 
 export function updateDomain(
@@ -253,9 +307,17 @@ export function updateDomain(
     value: {
       ...s,
       domains: s.domains.map((x) =>
-        x.id === domainId ? { ...x, name, description: patch.description.trim().slice(0, 300), updatedAt: now } : x,
+        x.id === domainId
+          ? { ...x, name, description: patch.description.trim().slice(0, 300), updatedAt: now }
+          : x,
       ),
-      activity: log(s, "domain_updated", `Domain "${d.name}" updated${d.name !== name ? ` → "${name}"` : ""}.`, domainId, now),
+      activity: log(
+        s,
+        "domain_updated",
+        `Domain "${d.name}" updated${d.name !== name ? ` → "${name}"` : ""}.`,
+        domainId,
+        now,
+      ),
     },
   };
 }
@@ -274,10 +336,19 @@ export function addDomain(s: AppState, now = new Date().toISOString()): AppState
     createdAt: now,
     updatedAt: now,
   };
-  return { ...s, domains: [...s.domains, domain], activity: log(s, "domain_added", `${domain.name} added.`, domain.id, now) };
+  return {
+    ...s,
+    domains: [...s.domains, domain],
+    activity: log(s, "domain_added", `${domain.name} added.`, domain.id, now),
+  };
 }
 
-export function setDomainActive(s: AppState, domainId: string, active: boolean, now = new Date().toISOString()): Result<AppState> {
+export function setDomainActive(
+  s: AppState,
+  domainId: string,
+  active: boolean,
+  now = new Date().toISOString(),
+): Result<AppState> {
   const d = s.domains.find((x) => x.id === domainId);
   if (!d) return { ok: false, error: "Domain not found." };
   if (!active && confirmedAssignments(s).some((a) => a.domainId === domainId))
@@ -287,7 +358,13 @@ export function setDomainActive(s: AppState, domainId: string, active: boolean, 
     value: {
       ...s,
       domains: s.domains.map((x) => (x.id === domainId ? { ...x, active, updatedAt: now } : x)),
-      activity: log(s, "domain_updated", `${d.name} ${active ? "restored" : "archived"}.`, domainId, now),
+      activity: log(
+        s,
+        "domain_updated",
+        `${d.name} ${active ? "restored" : "archived"}.`,
+        domainId,
+        now,
+      ),
     },
   };
 }
@@ -301,11 +378,21 @@ export function moveDomain(s: AppState, domainId: string, dir: -1 | 1): AppState
   return { ...s, domains: list.map((d, k) => ({ ...d, order: k + 1 })) };
 }
 
-export function setRegistrationOpen(s: AppState, open: boolean, now = new Date().toISOString()): AppState {
+export function setRegistrationOpen(
+  s: AppState,
+  open: boolean,
+  now = new Date().toISOString(),
+): AppState {
   return {
     ...s,
     settings: { ...s.settings, registrationOpen: open },
-    activity: log(s, open ? "registration_opened" : "registration_closed", `Registration ${open ? "opened" : "closed"} by organiser.`, undefined, now),
+    activity: log(
+      s,
+      open ? "registration_opened" : "registration_closed",
+      `Registration ${open ? "opened" : "closed"} by organiser.`,
+      undefined,
+      now,
+    ),
   };
 }
 
@@ -313,29 +400,29 @@ export function setRegistrationOpen(s: AppState, open: boolean, now = new Date()
 export function drawSizeFor(s: AppState, domainId: string): number {
   const eligible = eligibleTeams(s);
   const activeDoms = activeDomains(s);
-  
+
   if (eligible.length === 0 || activeDoms.length === 0) return 0;
-  
+
   // Calculate fair distribution based on TOTAL teams, not remaining
   // This ensures all teams get allocated across all domains
   const totalTeams = sortedTeams(s).length; // Use total teams, not just eligible
   const basePerDomain = Math.floor(totalTeams / activeDoms.length);
   const remainder = totalTeams % activeDoms.length;
-  
+
   // Find how many teams this domain has already
   const domainAssignments = s.assignments.filter(
-    a => a.domainId === domainId && a.status === 'confirmed'
+    (a) => a.domainId === domainId && a.status === "confirmed",
   );
   const alreadyAssigned = domainAssignments.length;
-  
+
   // Find domain index to see if it gets an extra team from remainder
-  const domainIndex = activeDoms.findIndex(d => d.id === domainId);
+  const domainIndex = activeDoms.findIndex((d) => d.id === domainId);
   const shouldGetExtra = domainIndex < remainder;
   const targetForThisDomain = basePerDomain + (shouldGetExtra ? 1 : 0);
-  
+
   // Return how many more this domain needs
   const needed = Math.max(0, targetForThisDomain - alreadyAssigned);
-  
+
   // But don't draw more than what's available in the eligible pool
   return Math.min(needed, eligible.length);
 }
@@ -366,7 +453,13 @@ export function assignTeamToDomain(
     drawId: uid("draw"),
   };
 
-  const activity = log(s, "assignment_confirmed", `${team.name} assigned to ${dom.name}.`, newAssignment.id, now);
+  const activity = log(
+    s,
+    "assignment_confirmed",
+    `${team.name} assigned to ${dom.name}.`,
+    newAssignment.id,
+    now,
+  );
   return {
     ok: true,
     value: {
@@ -378,10 +471,14 @@ export function assignTeamToDomain(
 }
 
 /** Auto-allocate all unassigned teams across active domains evenly and randomly */
-export function autoAllocateAllTeams(s: AppState, now = new Date().toISOString()): Result<AppState> {
+export function autoAllocateAllTeams(
+  s: AppState,
+  now = new Date().toISOString(),
+): Result<AppState> {
   const unassigned = eligibleTeams(s);
   const activeDoms = activeDomains(s);
-  if (unassigned.length === 0) return { ok: false, error: "All teams are already assigned a domain." };
+  if (unassigned.length === 0)
+    return { ok: false, error: "All teams are already assigned a domain." };
   if (activeDoms.length === 0) return { ok: false, error: "No active domains available." };
 
   // Randomize / shuffle unassigned teams completely (Fisher-Yates)
@@ -415,7 +512,13 @@ export function autoAllocateAllTeams(s: AppState, now = new Date().toISOString()
       drawId: uid("draw_auto"),
     };
     newAssignments.push(asg);
-    activity = log({ ...s, activity }, "assignment_confirmed", `${team.name} assigned to ${domain.name} (Random Draw).`, asg.id, now);
+    activity = log(
+      { ...s, activity },
+      "assignment_confirmed",
+      `${team.name} assigned to ${domain.name} (Random Draw).`,
+      asg.id,
+      now,
+    );
   });
 
   return {
@@ -443,10 +546,10 @@ export function updateTeamPpt(
       ? {
           ...t,
           pptLink: pptLink.trim(),
-          pptSubmittedAt: pptLink.trim() ? (t.pptSubmittedAt || now) : undefined,
+          pptSubmittedAt: pptLink.trim() ? t.pptSubmittedAt || now : undefined,
           updatedAt: now,
         }
-      : t
+      : t,
   );
 
   return {
@@ -469,7 +572,8 @@ export function toggleTeamFinalist(
   if (!team) return { ok: false, error: "Team not found." };
 
   const asg = s.assignments.find((a) => a.teamId === teamId && a.status === "confirmed");
-  if (!asg) return { ok: false, error: "Cannot select for finale: team has no domain assigned yet." };
+  if (!asg)
+    return { ok: false, error: "Cannot select for finale: team has no domain assigned yet." };
 
   const currentlyFinalist = !!team.isFinalist;
 
@@ -497,7 +601,7 @@ export function toggleTeamFinalist(
           selectedForFinaleAt: !currentlyFinalist ? now : undefined,
           updatedAt: now,
         }
-      : t
+      : t,
   );
 
   return {
@@ -510,7 +614,7 @@ export function toggleTeamFinalist(
         "team_edited",
         `${team.name} ${!currentlyFinalist ? "selected as Finale Finalist" : "removed from Finale"}.`,
         teamId,
-        now
+        now,
       ),
     },
   };
@@ -525,14 +629,19 @@ export function confirmAssignment(
   now = new Date().toISOString(),
 ): Result<AppState> {
   const stat = domainStats(s).find((d) => d.domain.id === domainId);
-  if (!stat || !stat.domain.active) return { ok: false, error: "The selected domain no longer exists or is archived." };
+  if (!stat || !stat.domain.active)
+    return { ok: false, error: "The selected domain no longer exists or is archived." };
   if (teamIds.length === 0) return { ok: false, error: "No teams in the pending result." };
-  if (new Set(teamIds).size !== teamIds.length) return { ok: false, error: "The selected teams must be different." };
-  if (s.assignments.some((a) => a.drawId === drawId)) return { ok: false, error: "This draw has already been confirmed." };
+  if (new Set(teamIds).size !== teamIds.length)
+    return { ok: false, error: "The selected teams must be different." };
+  if (s.assignments.some((a) => a.drawId === drawId))
+    return { ok: false, error: "This draw has already been confirmed." };
   const assigned = assignmentByTeam(s);
   const teams = teamIds.map((id) => s.teams.find((t) => t.id === id));
-  if (teams.some((t) => !t)) return { ok: false, error: "A selected team no longer exists. Please redraw." };
-  if (teamIds.some((id) => assigned.has(id))) return { ok: false, error: "A selected team is already assigned. Please redraw." };
+  if (teams.some((t) => !t))
+    return { ok: false, error: "A selected team no longer exists. Please redraw." };
+  if (teamIds.some((id) => assigned.has(id)))
+    return { ok: false, error: "A selected team is already assigned. Please redraw." };
   const created: Assignment[] = (teams as Team[]).map((t) => ({
     id: uid("asg"),
     teamId: t.id,
@@ -546,67 +655,257 @@ export function confirmAssignment(
   }));
   let activity = s.activity;
   for (const a of created)
-    activity = log({ ...s, activity }, "assignment_confirmed", `${a.teamLabel} → ${a.domainLabel}.`, a.id, now);
+    activity = log(
+      { ...s, activity },
+      "assignment_confirmed",
+      `${a.teamLabel} → ${a.domainLabel}.`,
+      a.id,
+      now,
+    );
   return { ok: true, value: { ...s, assignments: [...s.assignments, ...created], activity } };
 }
 
 /* ---------- resets ---------- */
 
 export function resetAllocations(s: AppState, now = new Date().toISOString()): AppState {
-  return { ...s, assignments: [], activity: log(s, "data_reset", "All allocations were reset.", undefined, now) };
+  return {
+    ...s,
+    assignments: [],
+    activity: log(s, "data_reset", "All allocations were reset.", undefined, now),
+  };
 }
 export function clearRegistrations(s: AppState, now = new Date().toISOString()): AppState {
-  return { ...s, teams: [], assignments: [], activity: log(s, "data_reset", "All registrations (and allocations) were cleared.", undefined, now) };
+  return {
+    ...s,
+    teams: [],
+    assignments: [],
+    activity: log(
+      s,
+      "data_reset",
+      "All registrations (and allocations) were cleared.",
+      undefined,
+      now,
+    ),
+  };
 }
 export function resetDomains(s: AppState, now = new Date().toISOString()): AppState {
   return {
     ...s,
     assignments: [],
     domains: makeDefaultDomains(s.config.domainCount, s.config.teamsPerDomain, now),
-    activity: log(s, "data_reset", "Domains restored to defaults (allocations cleared).", undefined, now),
+    activity: log(
+      s,
+      "data_reset",
+      "Domains restored to defaults (allocations cleared).",
+      undefined,
+      now,
+    ),
   };
 }
-export function fullReset(s: AppState, keepIdentity: boolean, now = new Date().toISOString()): AppState {
+export function fullReset(
+  s: AppState,
+  keepIdentity: boolean,
+  now = new Date().toISOString(),
+): AppState {
   const fresh = createDefaultState(now);
   const next = keepIdentity ? { ...fresh, config: s.config } : fresh;
-  if (keepIdentity) next.domains = makeDefaultDomains(s.config.domainCount, s.config.teamsPerDomain, now);
+  if (keepIdentity)
+    next.domains = makeDefaultDomains(s.config.domainCount, s.config.teamsPerDomain, now);
   return { ...next, activity: log(next, "data_reset", "Full application reset.", undefined, now) };
 }
 
 /* ---------- loading / validation ---------- */
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Creates mock teams (randomly between 50 and 75) and domains for testing */
 export function populateMockData(s: AppState, now = new Date().toISOString()): AppState {
   const teamPrefixes = [
-    "Code", "Digital", "Pixel", "Syntax", "Boolean", "Algorithm", "Cloud", "Debug", "Quantum", "Nexus",
-    "Velocity", "Tech", "Byte", "Genius", "Circuit", "Cosmic", "Stellar", "Vortex", "Apex", "Binary",
-    "Logic", "Cyber", "Data", "Spark", "Hyper", "Alpha", "Omega", "Neural", "Matrix", "Shadow", "Vector",
-    "Turbo", "Prism", "Glitch", "Echo", "Infinity", "Horizon", "Phantom", "Aero", "Pulse"
+    "Code",
+    "Digital",
+    "Pixel",
+    "Syntax",
+    "Boolean",
+    "Algorithm",
+    "Cloud",
+    "Debug",
+    "Quantum",
+    "Nexus",
+    "Velocity",
+    "Tech",
+    "Byte",
+    "Genius",
+    "Circuit",
+    "Cosmic",
+    "Stellar",
+    "Vortex",
+    "Apex",
+    "Binary",
+    "Logic",
+    "Cyber",
+    "Data",
+    "Spark",
+    "Hyper",
+    "Alpha",
+    "Omega",
+    "Neural",
+    "Matrix",
+    "Shadow",
+    "Vector",
+    "Turbo",
+    "Prism",
+    "Glitch",
+    "Echo",
+    "Infinity",
+    "Horizon",
+    "Phantom",
+    "Aero",
+    "Pulse",
   ];
 
   const teamSuffixes = [
-    "Crushers", "Ninjas", "Pioneers", "Savants", "Blasters", "Avengers", "Coders", "Dawgs", "Questers",
-    "Titans", "Builders", "Gurus", "Slayers", "Navigators", "Rising", "Strikers", "Vault", "Hustlers",
-    "Warriors", "Sharks", "Wizards", "Geeks", "Knights", "Legends", "Architects", "Champs", "Minds",
-    "Force", "Squad", "Hackers", "Innovators", "Makers", "Devs", "Commanders", "Dynasty"
+    "Crushers",
+    "Ninjas",
+    "Pioneers",
+    "Savants",
+    "Blasters",
+    "Avengers",
+    "Coders",
+    "Dawgs",
+    "Questers",
+    "Titans",
+    "Builders",
+    "Gurus",
+    "Slayers",
+    "Navigators",
+    "Rising",
+    "Strikers",
+    "Vault",
+    "Hustlers",
+    "Warriors",
+    "Sharks",
+    "Wizards",
+    "Geeks",
+    "Knights",
+    "Legends",
+    "Architects",
+    "Champs",
+    "Minds",
+    "Force",
+    "Squad",
+    "Hackers",
+    "Innovators",
+    "Makers",
+    "Devs",
+    "Commanders",
+    "Dynasty",
   ];
 
   const firstNames = [
-    "Aditya", "Priya", "Rohan", "Neha", "Arjun", "Isha", "Rahul", "Ananya", "Vikram", "Sophia",
-    "Aryan", "Pooja", "Varun", "Zara", "Nikhil", "Divya", "Harsh", "Anjali", "Kabir", "Simran",
-    "Sarthak", "Ritika", "Ashish", "Diya", "Ayush", "Meera", "Rishi", "Naina", "Vikrant", "Karan",
-    "Aditi", "Siddharth", "Tanvi", "Aman", "Sneha", "Yash", "Chitrangada", "Vipul", "Shreya", "Dhruv",
-    "Riya", "Samir", "Esha", "Arman", "Tuhin", "Farhan", "Upasna", "Vedant", "Garima", "Yousuf",
-    "Zainab", "Hari", "Aishwarya", "Abhishek", "Bhavesh", "Celeste", "Jaleel", "Danish", "Manish", "Kavya"
+    "Aditya",
+    "Priya",
+    "Rohan",
+    "Neha",
+    "Arjun",
+    "Isha",
+    "Rahul",
+    "Ananya",
+    "Vikram",
+    "Sophia",
+    "Aryan",
+    "Pooja",
+    "Varun",
+    "Zara",
+    "Nikhil",
+    "Divya",
+    "Harsh",
+    "Anjali",
+    "Kabir",
+    "Simran",
+    "Sarthak",
+    "Ritika",
+    "Ashish",
+    "Diya",
+    "Ayush",
+    "Meera",
+    "Rishi",
+    "Naina",
+    "Vikrant",
+    "Karan",
+    "Aditi",
+    "Siddharth",
+    "Tanvi",
+    "Aman",
+    "Sneha",
+    "Yash",
+    "Chitrangada",
+    "Vipul",
+    "Shreya",
+    "Dhruv",
+    "Riya",
+    "Samir",
+    "Esha",
+    "Arman",
+    "Tuhin",
+    "Farhan",
+    "Upasna",
+    "Vedant",
+    "Garima",
+    "Yousuf",
+    "Zainab",
+    "Hari",
+    "Aishwarya",
+    "Abhishek",
+    "Bhavesh",
+    "Celeste",
+    "Jaleel",
+    "Danish",
+    "Manish",
+    "Kavya",
   ];
 
   const lastNames = [
-    "Kumar", "Singh", "Patel", "Sharma", "Verma", "Gupta", "Joshi", "Mishra", "Nair", "Khan",
-    "Desai", "Reddy", "Iyer", "Kapoor", "Pandey", "Roy", "Hassan", "Malik", "Bhatt", "Pillai",
-    "Jain", "Kumari", "Pandya", "Saxena", "Sinha", "Malhotra", "Rao", "Chopra", "Vats", "Arora",
-    "Das", "Menon", "Sethi", "Mukherjee", "Patil", "Ahmed", "Tiwari", "Mascarenhas", "Shaikh", "Siddiqui"
+    "Kumar",
+    "Singh",
+    "Patel",
+    "Sharma",
+    "Verma",
+    "Gupta",
+    "Joshi",
+    "Mishra",
+    "Nair",
+    "Khan",
+    "Desai",
+    "Reddy",
+    "Iyer",
+    "Kapoor",
+    "Pandey",
+    "Roy",
+    "Hassan",
+    "Malik",
+    "Bhatt",
+    "Pillai",
+    "Jain",
+    "Kumari",
+    "Pandya",
+    "Saxena",
+    "Sinha",
+    "Malhotra",
+    "Rao",
+    "Chopra",
+    "Vats",
+    "Arora",
+    "Das",
+    "Menon",
+    "Sethi",
+    "Mukherjee",
+    "Patil",
+    "Ahmed",
+    "Tiwari",
+    "Mascarenhas",
+    "Shaikh",
+    "Siddiqui",
   ];
 
   const academicYears = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
@@ -620,7 +919,8 @@ export function populateMockData(s: AppState, now = new Date().toISOString()): A
     let name = `${teamPrefixes[i % teamPrefixes.length]} ${teamSuffixes[Math.floor(Math.random() * teamSuffixes.length)]}`;
     let attempt = 1;
     while (usedNames.has(name)) {
-      name = `${teamPrefixes[Math.floor(Math.random() * teamPrefixes.length)]} ${teamSuffixes[Math.floor(Math.random() * teamSuffixes.length)]} ${attempt > 1 ? attempt : ""}`.trim();
+      name =
+        `${teamPrefixes[Math.floor(Math.random() * teamPrefixes.length)]} ${teamSuffixes[Math.floor(Math.random() * teamSuffixes.length)]} ${attempt > 1 ? attempt : ""}`.trim();
       attempt++;
     }
     usedNames.add(name);
@@ -721,7 +1021,12 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
   const teams: Team[] = [];
   const seenTeam = new Set<string>();
   for (const t of raw.teams as unknown[]) {
-    if (!isObj(t) || typeof t.id !== "string" || typeof t.name !== "string" || !Array.isArray(t.members)) {
+    if (
+      !isObj(t) ||
+      typeof t.id !== "string" ||
+      typeof t.name !== "string" ||
+      !Array.isArray(t.members)
+    ) {
       warnings.push("Skipped an invalid team record.");
       continue;
     }
@@ -748,7 +1053,12 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
   const confirmedTeams = new Set<string>();
   const perDomain = new Map<string, number>();
   for (const a of raw.assignments as unknown[]) {
-    if (!isObj(a) || typeof a.id !== "string" || typeof a.teamId !== "string" || typeof a.domainId !== "string") {
+    if (
+      !isObj(a) ||
+      typeof a.id !== "string" ||
+      typeof a.teamId !== "string" ||
+      typeof a.domainId !== "string"
+    ) {
       warnings.push("Skipped an invalid assignment record.");
       continue;
     }
@@ -781,7 +1091,16 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
     teams,
     domains: domains.length ? domains : base.domains,
     assignments,
-    activity: Array.isArray(raw.activity) ? raw.activity.filter((v): v is Activity => isObj(v) && typeof v.id === "string" && typeof v.type === "string" && typeof v.timestamp === "string" && typeof v.description === "string") : [],
+    activity: Array.isArray(raw.activity)
+      ? raw.activity.filter(
+          (v): v is Activity =>
+            isObj(v) &&
+            typeof v.id === "string" &&
+            typeof v.type === "string" &&
+            typeof v.timestamp === "string" &&
+            typeof v.description === "string",
+        )
+      : [],
     registrationSequence: Math.max(
       typeof raw.registrationSequence === "number" ? raw.registrationSequence : 0,
       teams.length,
@@ -791,10 +1110,20 @@ export function parseState(raw: unknown): { state: AppState; warnings: string[] 
 }
 
 /** Toggle PPT submission window open/closed */
-export function setPptSubmissionOpen(s: AppState, open: boolean, now = new Date().toISOString()): AppState {
+export function setPptSubmissionOpen(
+  s: AppState,
+  open: boolean,
+  now = new Date().toISOString(),
+): AppState {
   const next = { ...s, settings: { ...s.settings, pptSubmissionOpen: open } };
   return {
     ...next,
-    activity: log(next, "settings_updated", `PPT submission ${open ? "opened" : "closed"}.`, undefined, now),
+    activity: log(
+      next,
+      "settings_updated",
+      `PPT submission ${open ? "opened" : "closed"}.`,
+      undefined,
+      now,
+    ),
   };
 }

@@ -6,12 +6,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
-      style={{
-        // Ensure toasts are always visible with explicit colors
-        '--normal-bg': '#ffffff',
-        '--normal-border': '#000000',
-        '--normal-text': '#000000',
-      } as React.CSSProperties}
+      style={
+        {
+          // Ensure toasts are always visible with explicit colors
+          "--normal-bg": "#ffffff",
+          "--normal-border": "#000000",
+          "--normal-text": "#000000",
+        } as React.CSSProperties
+      }
       toastOptions={{
         classNames: {
           toast:
@@ -24,10 +26,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
           info: "!bg-blue-50 !text-blue-900 !border-blue-600",
         },
         style: {
-          background: '#ffffff',
-          color: '#000000',
-          border: '2px solid #000000',
-        }
+          background: "#ffffff",
+          color: "#000000",
+          border: "2px solid #000000",
+        },
       }}
       {...props}
     />

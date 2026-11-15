@@ -1,15 +1,15 @@
-import express from 'express';
-import { verifyAdminToken, verifyAdminRole } from '../middleware/auth.js';
-import { logger } from '../utils/logger.js';
+import express from "express";
+import { verifyAdminToken, verifyAdminRole } from "../middleware/auth.js";
+import { logger } from "../utils/logger.js";
 // import { stringify } from 'csv-stringify/sync'; // Temporarily disabled - using simple CSV generation instead
-import ExcelJS from 'exceljs';
+import ExcelJS from "exceljs";
 
 export const reportingRouter = express.Router();
 
 // Phase 5: Advanced statistics
-reportingRouter.get('/stats/advanced', verifyAdminToken, async (req, res, next) => {
+reportingRouter.get("/stats/advanced", verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
-  
+
   try {
     // Team statistics
     const teamStats = await pool.query(`
@@ -81,7 +81,7 @@ reportingRouter.get('/stats/advanced', verifyAdminToken, async (req, res, next) 
       ORDER BY date
     `);
 
-    logger.info('Advanced stats generated', { adminId: req.admin?.id });
+    logger.info("Advanced stats generated", { adminId: req.admin?.id });
 
     res.json({
       teamStats: teamStats.rows[0],
@@ -97,14 +97,14 @@ reportingRouter.get('/stats/advanced', verifyAdminToken, async (req, res, next) 
 });
 
 // Phase 5: Excel export
-reportingRouter.get('/export/excel', verifyAdminToken, async (req, res, next) => {
+reportingRouter.get("/export/excel", verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
-  
+
   try {
     const workbook = new ExcelJS.Workbook();
 
     // Teams sheet
-    const teamsSheet = workbook.addWorksheet('Teams');
+    const teamsSheet = workbook.addWorksheet("Teams");
     const teamsData = await pool.query(`
       SELECT 
         t.registration_id,
@@ -121,19 +121,19 @@ reportingRouter.get('/export/excel', verifyAdminToken, async (req, res, next) =>
     `);
 
     teamsSheet.columns = [
-      { header: 'Registration ID', key: 'registration_id' },
-      { header: 'Team Name', key: 'team_name' },
-      { header: 'Leader Phone', key: 'leader_phone' },
-      { header: 'Registered At', key: 'created_at' },
-      { header: 'Assigned Domain', key: 'domain_name' },
-      { header: 'Confirmed', key: 'assignment_confirmed' },
+      { header: "Registration ID", key: "registration_id" },
+      { header: "Team Name", key: "team_name" },
+      { header: "Leader Phone", key: "leader_phone" },
+      { header: "Registered At", key: "created_at" },
+      { header: "Assigned Domain", key: "domain_name" },
+      { header: "Confirmed", key: "assignment_confirmed" },
     ];
 
     teamsSheet.addRows(teamsData.rows);
-    teamsSheet.getColumn('created_at').numFmt = 'yyyy-mm-dd hh:mm:ss';
+    teamsSheet.getColumn("created_at").numFmt = "yyyy-mm-dd hh:mm:ss";
 
     // Members sheet
-    const membersSheet = workbook.addWorksheet('Members');
+    const membersSheet = workbook.addWorksheet("Members");
     const membersData = await pool.query(`
       SELECT 
         t.registration_id,
@@ -149,18 +149,18 @@ reportingRouter.get('/export/excel', verifyAdminToken, async (req, res, next) =>
     `);
 
     membersSheet.columns = [
-      { header: 'Team Registration', key: 'registration_id' },
-      { header: 'Member Name', key: 'name' },
-      { header: 'Email', key: 'email' },
-      { header: 'Academic Year', key: 'academic_year' },
-      { header: 'Branch', key: 'branch' },
-      { header: 'Team Leader', key: 'is_leader' },
+      { header: "Team Registration", key: "registration_id" },
+      { header: "Member Name", key: "name" },
+      { header: "Email", key: "email" },
+      { header: "Academic Year", key: "academic_year" },
+      { header: "Branch", key: "branch" },
+      { header: "Team Leader", key: "is_leader" },
     ];
 
     membersSheet.addRows(membersData.rows);
 
     // Statistics sheet
-    const statsSheet = workbook.addWorksheet('Statistics');
+    const statsSheet = workbook.addWorksheet("Statistics");
     const stats = await pool.query(`
       SELECT 
         COUNT(DISTINCT t.id) as total_teams,
@@ -174,16 +174,19 @@ reportingRouter.get('/export/excel', verifyAdminToken, async (req, res, next) =>
     `);
 
     const statsRow = stats.rows[0];
-    statsSheet.columns = [{ header: 'Metric', key: 'metric' }, { header: 'Value', key: 'value' }];
+    statsSheet.columns = [
+      { header: "Metric", key: "metric" },
+      { header: "Value", key: "value" },
+    ];
     statsSheet.addRows([
-      { metric: 'Total Teams', value: statsRow.total_teams },
-      { metric: 'Total Members', value: statsRow.total_members },
-      { metric: 'Total Assignments', value: statsRow.total_assignments },
-      { metric: 'Confirmed Assignments', value: statsRow.confirmed_assignments },
+      { metric: "Total Teams", value: statsRow.total_teams },
+      { metric: "Total Members", value: statsRow.total_members },
+      { metric: "Total Assignments", value: statsRow.total_assignments },
+      { metric: "Confirmed Assignments", value: statsRow.confirmed_assignments },
     ]);
 
     // Domain breakdown sheet
-    const domainSheet = workbook.addWorksheet('Domains');
+    const domainSheet = workbook.addWorksheet("Domains");
     const domainData = await pool.query(`
       SELECT 
         d.name,
@@ -197,10 +200,10 @@ reportingRouter.get('/export/excel', verifyAdminToken, async (req, res, next) =>
     `);
 
     domainSheet.columns = [
-      { header: 'Domain', key: 'name' },
-      { header: 'Capacity', key: 'capacity' },
-      { header: 'Assigned', key: 'assigned' },
-      { header: 'Confirmed', key: 'confirmed' },
+      { header: "Domain", key: "name" },
+      { header: "Capacity", key: "capacity" },
+      { header: "Assigned", key: "assigned" },
+      { header: "Confirmed", key: "confirmed" },
     ];
 
     domainSheet.addRows(domainData.rows);
@@ -208,20 +211,20 @@ reportingRouter.get('/export/excel', verifyAdminToken, async (req, res, next) =>
     // Write to buffer
     const buffer = await workbook.xlsx.writeBuffer();
 
-    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.set('Content-Disposition', 'attachment; filename=ideathon-report.xlsx');
+    res.set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.set("Content-Disposition", "attachment; filename=ideathon-report.xlsx");
     res.send(buffer);
 
-    logger.info('Excel export generated', { adminId: req.admin.id });
+    logger.info("Excel export generated", { adminId: req.admin.id });
   } catch (err) {
     next(err);
   }
 });
 
 // Phase 5: CSV export with detailed formatting
-reportingRouter.get('/export/csv/detailed', verifyAdminToken, async (req, res, next) => {
+reportingRouter.get("/export/csv/detailed", verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
-  
+
   try {
     const result = await pool.query(`
       SELECT 
@@ -247,90 +250,98 @@ reportingRouter.get('/export/csv/detailed', verifyAdminToken, async (req, res, n
 
     // Simple CSV generation
     const columns = [
-      'registration_id',
-      'team_name',
-      'leader_phone',
-      'registration_date',
-      'member_name',
-      'email',
-      'academic_year',
-      'branch',
-      'role',
-      'domain_name',
-      'assignment_confirmed',
-      'confirmed_at',
+      "registration_id",
+      "team_name",
+      "leader_phone",
+      "registration_date",
+      "member_name",
+      "email",
+      "academic_year",
+      "branch",
+      "role",
+      "domain_name",
+      "assignment_confirmed",
+      "confirmed_at",
     ];
-    
-    const csvRows = [columns.map(c => `"${c}"`).join(',')];
-    result.rows.forEach(row => {
-      const values = columns.map(col => {
+
+    const csvRows = [columns.map((c) => `"${c}"`).join(",")];
+    result.rows.forEach((row) => {
+      const values = columns.map((col) => {
         const val = row[col];
         if (val === null || val === undefined) return '""';
-        if (typeof val === 'boolean') return val ? '"Yes"' : '"No"';
-        if (val instanceof Date) return `"${val.toISOString().split('T')[0]}"`;
+        if (typeof val === "boolean") return val ? '"Yes"' : '"No"';
+        if (val instanceof Date) return `"${val.toISOString().split("T")[0]}"`;
         return `"${String(val).replace(/"/g, '""')}"`;
       });
-      csvRows.push(values.join(','));
+      csvRows.push(values.join(","));
     });
-    const csv = csvRows.join('\n');
+    const csv = csvRows.join("\n");
 
-    res.set('Content-Type', 'text/csv');
-    res.set('Content-Disposition', 'attachment; filename=ideathon-detailed.csv');
+    res.set("Content-Type", "text/csv");
+    res.set("Content-Disposition", "attachment; filename=ideathon-detailed.csv");
     res.send(csv);
 
-    logger.info('Detailed CSV export generated', { adminId: req.admin.id, rows: result.rows.length });
+    logger.info("Detailed CSV export generated", {
+      adminId: req.admin.id,
+      rows: result.rows.length,
+    });
   } catch (err) {
     next(err);
   }
 });
 
 // Phase 5: Activity report
-reportingRouter.get('/activity', verifyAdminToken, verifyAdminRole(['admin', 'super-admin']), async (req, res, next) => {
-  const pool = req.app.locals.pool;
-  const { startDate, endDate, action } = req.query;
-  
-  try {
-    let query = 'SELECT * FROM activity WHERE 1=1';
-    const params = [];
+reportingRouter.get(
+  "/activity",
+  verifyAdminToken,
+  verifyAdminRole(["admin", "super-admin"]),
+  async (req, res, next) => {
+    const pool = req.app.locals.pool;
+    const { startDate, endDate, action } = req.query;
 
-    if (startDate) {
-      query += ' AND created_at >= $' + (params.length + 1);
-      params.push(new Date(startDate));
+    try {
+      let query = "SELECT * FROM activity WHERE 1=1";
+      const params = [];
+
+      if (startDate) {
+        query += " AND created_at >= $" + (params.length + 1);
+        params.push(new Date(startDate));
+      }
+
+      if (endDate) {
+        query += " AND created_at <= $" + (params.length + 1);
+        params.push(new Date(endDate));
+      }
+
+      if (action) {
+        query += " AND action = $" + (params.length + 1);
+        params.push(action);
+      }
+
+      query += " ORDER BY created_at DESC LIMIT 1000";
+
+      const result = await pool.query(query, params);
+
+      res.json({
+        activities: result.rows,
+        count: result.rows.length,
+      });
+
+      logger.info("Activity report generated", {
+        adminId: req.admin.id,
+        filters: { startDate, endDate, action },
+        count: result.rows.length,
+      });
+    } catch (err) {
+      next(err);
     }
-
-    if (endDate) {
-      query += ' AND created_at <= $' + (params.length + 1);
-      params.push(new Date(endDate));
-    }
-
-    if (action) {
-      query += ' AND action = $' + (params.length + 1);
-      params.push(action);
-    }
-
-    query += ' ORDER BY created_at DESC LIMIT 1000';
-
-    const result = await pool.query(query, params);
-
-    res.json({
-      activities: result.rows,
-      count: result.rows.length,
-    });
-
-    logger.info('Activity report generated', {
-      adminId: req.admin.id,
-      filters: { startDate, endDate, action },
-      count: result.rows.length,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+  },
+);
 
 // Phase 5: Domain report
-reportingRouter.get('/domains/report', verifyAdminToken, async (req, res, next) => {
+reportingRouter.get("/domains/report", verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
-  
+
   try {
     const result = await pool.query(`
       SELECT 
@@ -358,7 +369,7 @@ reportingRouter.get('/domains/report', verifyAdminToken, async (req, res, next) 
       totalDomains: result.rows.length,
     });
 
-    logger.info('Domain report generated', { adminId: req.admin.id });
+    logger.info("Domain report generated", { adminId: req.admin.id });
   } catch (err) {
     next(err);
   }

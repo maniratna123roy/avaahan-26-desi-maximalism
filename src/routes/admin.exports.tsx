@@ -4,12 +4,38 @@ import { toast } from "sonner";
 import { FileText, FileType, Sheet, Database, Trophy, Download } from "lucide-react";
 import { useAppState } from "@/lib/store";
 import { integrityIssues } from "@/lib/logic";
-import { exportBackup, exportDocx, exportDomainCsv, exportFinaleCsv, exportFinalePdf, exportPdf, exportPreliminaryCsv, exportPreliminaryPdf, exportRegistrationCsv, exportTeamCsv } from "@/lib/export";
+import {
+  exportBackup,
+  exportDocx,
+  exportDomainCsv,
+  exportFinaleCsv,
+  exportFinalePdf,
+  exportPdf,
+  exportPreliminaryCsv,
+  exportPreliminaryPdf,
+  exportRegistrationCsv,
+  exportTeamCsv,
+} from "@/lib/export";
 import { Notice, PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin/exports")({
-  head: () => ({ meta: [{ title: "Exports · Avaahan Ideathon" }, { name: "description", content: "Download registration and allocation records for Avaahan Ideathon." }, { property: "og:title", content: "Exports · Avaahan Ideathon" }, { property: "og:description", content: "Download registration and allocation records for Avaahan Ideathon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({
+    meta: [
+      { title: "Exports · Avaahan Ideathon" },
+      {
+        name: "description",
+        content: "Download registration and allocation records for Avaahan Ideathon.",
+      },
+      { property: "og:title", content: "Exports · Avaahan Ideathon" },
+      {
+        property: "og:description",
+        content: "Download registration and allocation records for Avaahan Ideathon.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: ExportsPage,
 });
 
@@ -33,9 +59,24 @@ function ExportsPage() {
     }
   };
 
-  const Card = ({ icon: Icon, title, text, tone, children }: { icon: typeof FileText; title: string; text: string; tone: string; children: React.ReactNode }) => (
+  const Card = ({
+    icon: Icon,
+    title,
+    text,
+    tone,
+    children,
+  }: {
+    icon: typeof FileText;
+    title: string;
+    text: string;
+    tone: string;
+    children: React.ReactNode;
+  }) => (
     <div className="brut flex flex-col bg-card">
-      <div className={"flex items-center gap-3 border-b-[3px] border-ink px-4 py-3 " + tone}><Icon className="size-6" /><h2 className="font-hero text-3xl">{title}</h2></div>
+      <div className={"flex items-center gap-3 border-b-[3px] border-ink px-4 py-3 " + tone}>
+        <Icon className="size-6" />
+        <h2 className="font-hero text-3xl">{title}</h2>
+      </div>
       <p className="flex-1 p-4 text-sm text-muted-foreground">{text}</p>
       <div className="flex flex-wrap gap-2 p-4 pt-0">{children}</div>
     </div>
@@ -48,10 +89,13 @@ function ExportsPage() {
       {/* Featured: Round 1 & Round 2 Exports */}
       <div className="grid gap-5 md:grid-cols-2 mb-8">
         <div className="brut bg-haldi p-5 border-2 border-ink">
-          <p className="text-xs uppercase font-black tracking-wider text-ink/80">Section 1 · Preliminary Round</p>
+          <p className="text-xs uppercase font-black tracking-wider text-ink/80">
+            Section 1 · Preliminary Round
+          </p>
           <h3 className="font-hero text-3xl mt-1">Preliminary Teams & PPTs</h3>
           <p className="text-sm mt-2 text-ink/90">
-            Complete dataset of all {app.teams.length} registered teams with their allocated domain, PPT submission link, and contact details.
+            Complete dataset of all {app.teams.length} registered teams with their allocated domain,
+            PPT submission link, and contact details.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
@@ -73,10 +117,13 @@ function ExportsPage() {
         </div>
 
         <div className="brut bg-vermilion text-cream p-5 border-2 border-ink">
-          <p className="text-xs uppercase font-black tracking-wider text-cream/80">Section 2 · Finale Round</p>
+          <p className="text-xs uppercase font-black tracking-wider text-cream/80">
+            Section 2 · Finale Round
+          </p>
           <h3 className="font-hero text-3xl mt-1">Grand Finale Selected Teams</h3>
           <p className="text-sm mt-2 text-cream/90">
-            Dataset of the {finalistsCount} selected finalists (2 per domain) with domain slot, PPT link, and team details for judges.
+            Dataset of the {finalistsCount} selected finalists (2 per domain) with domain slot, PPT
+            link, and team details for judges.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
@@ -107,16 +154,61 @@ function ExportsPage() {
       <h2 className="font-hero text-3xl mb-4">Additional Export Formats</h2>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <Card icon={FileType} title="Word (DOCX)" tone="bg-indigo text-cream" text="Editable Word document with heading styles, real tables, header, footer and page numbers.">
-          <Button disabled={!!busy} onClick={() => run("docx", () => exportDocx(app))}>{busy === "docx" ? "Generating…" : final ? "Download final DOCX" : "Download provisional DOCX"}</Button>
+        <Card
+          icon={FileType}
+          title="Word (DOCX)"
+          tone="bg-indigo text-cream"
+          text="Editable Word document with heading styles, real tables, header, footer and page numbers."
+        >
+          <Button disabled={!!busy} onClick={() => run("docx", () => exportDocx(app))}>
+            {busy === "docx"
+              ? "Generating…"
+              : final
+                ? "Download final DOCX"
+                : "Download provisional DOCX"}
+          </Button>
         </Card>
-        <Card icon={Sheet} title="Legacy CSV" tone="bg-teal text-cream" text="Spreadsheet-ready files for raw registrations and domain grids.">
-          <Button variant="outline" disabled={!!busy} onClick={() => run("c1", () => exportDomainCsv(app))}>Domain-wise</Button>
-          <Button variant="outline" disabled={!!busy} onClick={() => run("c2", () => exportTeamCsv(app))}>Team-wise</Button>
-          <Button variant="outline" disabled={!!busy || !app.teams.length} onClick={() => run("c3", () => exportRegistrationCsv(app))}>Registrations</Button>
+        <Card
+          icon={Sheet}
+          title="Legacy CSV"
+          tone="bg-teal text-cream"
+          text="Spreadsheet-ready files for raw registrations and domain grids."
+        >
+          <Button
+            variant="outline"
+            disabled={!!busy}
+            onClick={() => run("c1", () => exportDomainCsv(app))}
+          >
+            Domain-wise
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!!busy}
+            onClick={() => run("c2", () => exportTeamCsv(app))}
+          >
+            Team-wise
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!!busy || !app.teams.length}
+            onClick={() => run("c3", () => exportRegistrationCsv(app))}
+          >
+            Registrations
+          </Button>
         </Card>
-        <Card icon={Database} title="Full backup" tone="bg-pink text-cream" text="Complete JSON snapshot of registrations, domains, assignments, settings and history. Restore it from Settings on any browser.">
-          <Button variant="outline" disabled={!!busy} onClick={() => run("json", () => exportBackup(app))}>Download backup</Button>
+        <Card
+          icon={Database}
+          title="Full backup"
+          tone="bg-pink text-cream"
+          text="Complete JSON snapshot of registrations, domains, assignments, settings and history. Restore it from Settings on any browser."
+        >
+          <Button
+            variant="outline"
+            disabled={!!busy}
+            onClick={() => run("json", () => exportBackup(app))}
+          >
+            Download backup
+          </Button>
         </Card>
       </div>
     </div>

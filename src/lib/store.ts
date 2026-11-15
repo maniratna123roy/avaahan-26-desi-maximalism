@@ -55,7 +55,12 @@ function blankState(): AppState {
   return {
     version: 1,
     config: DEFAULT_CONFIG,
-    settings: { registrationOpen: true, soundEnabled: true, pptSubmissionOpen: false, resultsRevealed: false },
+    settings: {
+      registrationOpen: true,
+      soundEnabled: true,
+      pptSubmissionOpen: false,
+      resultsRevealed: false,
+    },
     teams: [],
     domains: [],
     assignments: [],
@@ -80,11 +85,19 @@ function subscribe(l: () => void) {
 }
 
 export function useAppState(): AppState {
-  return useSyncExternalStore(subscribe, () => state, () => blankState());
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => blankState(),
+  );
 }
 
 export function useStoreLoaded(): boolean {
-  return useSyncExternalStore(subscribe, () => loaded, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => loaded,
+    () => false,
+  );
 }
 
 export const getState = () => state;
@@ -111,7 +124,10 @@ export function commit(next: AppState): Result {
   const oldDomainMap = new Map(state.domains.map((d) => [d.id, d]));
   for (const domain of next.domains) {
     const oldDomain = oldDomainMap.get(domain.id);
-    if (oldDomain && (oldDomain.name !== domain.name || oldDomain.description !== domain.description)) {
+    if (
+      oldDomain &&
+      (oldDomain.name !== domain.name || oldDomain.description !== domain.description)
+    ) {
       updateDomainBackend(domain.id, domain.name, domain.description);
     }
   }
@@ -129,7 +145,10 @@ export async function syncTeamsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/teams?limit=500`);
-    if (!res.ok) { console.warn("⚠️ Teams sync failed:", res.status); return; }
+    if (!res.ok) {
+      console.warn("⚠️ Teams sync failed:", res.status);
+      return;
+    }
     const data = await res.json();
     if (!Array.isArray(data.teams)) return;
 
@@ -162,7 +181,10 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/assignments`);
-    if (!res.ok) { console.warn("⚠️ Assignments sync failed:", res.status); return; }
+    if (!res.ok) {
+      console.warn("⚠️ Assignments sync failed:", res.status);
+      return;
+    }
     const data = await res.json();
     if (!Array.isArray(data.assignments)) return;
 
@@ -193,7 +215,10 @@ export async function syncDomainsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/domains`);
-    if (!res.ok) { console.warn("⚠️ Domains sync failed:", res.status); return; }
+    if (!res.ok) {
+      console.warn("⚠️ Domains sync failed:", res.status);
+      return;
+    }
     const data = await res.json();
     if (!Array.isArray(data.domains)) return;
 
@@ -223,7 +248,10 @@ export async function syncSettingsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/settings`);
-    if (!res.ok) { console.warn("⚠️ Settings sync failed:", res.status); return; }
+    if (!res.ok) {
+      console.warn("⚠️ Settings sync failed:", res.status);
+      return;
+    }
     const s = await res.json();
 
     const next = {
@@ -265,7 +293,11 @@ export async function updateBackendSetting(key: string, value: boolean): Promise
 // Backend write helpers (called by UI actions)
 // ---------------------------------------------------------------------------
 
-export async function updateDomainBackend(domainId: string, name: string, description: string): Promise<boolean> {
+export async function updateDomainBackend(
+  domainId: string,
+  name: string,
+  description: string,
+): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
     const token = getAdminToken();
@@ -316,7 +348,9 @@ export async function deleteTeamFromBackend(teamId: string): Promise<boolean> {
   }
 }
 
-export async function resetBackendData(kind: "registrations" | "allocations" | "full"): Promise<boolean> {
+export async function resetBackendData(
+  kind: "registrations" | "allocations" | "full",
+): Promise<boolean> {
   try {
     const apiUrl = getApiUrl();
     const res = await fetch(`${apiUrl}/api/teams/reset`, {
@@ -331,7 +365,7 @@ export async function resetBackendData(kind: "registrations" | "allocations" | "
 }
 
 export async function syncAllAssignmentsToBackend(
-  assignments: any[]
+  assignments: any[],
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const apiUrl = getApiUrl();
@@ -367,8 +401,12 @@ export async function syncAllAssignmentsToBackend(
 
 // Polling lock — prevents the 30s poll from overwriting state mid-lottery
 let _syncLocked = false;
-export function lockSync() { _syncLocked = true; }
-export function unlockSync() { _syncLocked = false; }
+export function lockSync() {
+  _syncLocked = true;
+}
+export function unlockSync() {
+  _syncLocked = false;
+}
 
 // ---------------------------------------------------------------------------
 // Init — called once on app mount

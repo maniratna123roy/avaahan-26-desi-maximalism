@@ -1,11 +1,11 @@
-import { logger } from '../utils/logger.js';
+import { logger } from "../utils/logger.js";
 
 const rateLimitStore = new Map();
 const WINDOW_SIZE = 60 * 1000; // 1 minute
 
 export function createRateLimiter(maxRequests = 100, windowMs = WINDOW_SIZE) {
   return (req, res, next) => {
-    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = req.ip || req.socket.remoteAddress || "unknown";
     const now = Date.now();
 
     if (!rateLimitStore.has(key)) {
@@ -13,12 +13,16 @@ export function createRateLimiter(maxRequests = 100, windowMs = WINDOW_SIZE) {
     }
 
     const requests = rateLimitStore.get(key);
-    const recentRequests = requests.filter(timestamp => now - timestamp < windowMs);
+    const recentRequests = requests.filter((timestamp) => now - timestamp < windowMs);
 
     if (recentRequests.length >= maxRequests) {
-      logger.warn('Rate limit exceeded', { ip: key, requests: recentRequests.length, limit: maxRequests });
+      logger.warn("Rate limit exceeded", {
+        ip: key,
+        requests: recentRequests.length,
+        limit: maxRequests,
+      });
       return res.status(429).json({
-        error: 'Too many requests',
+        error: "Too many requests",
         retryAfter: Math.ceil((recentRequests[0] + windowMs - now) / 1000),
       });
     }
@@ -26,9 +30,9 @@ export function createRateLimiter(maxRequests = 100, windowMs = WINDOW_SIZE) {
     recentRequests.push(now);
     rateLimitStore.set(key, recentRequests);
 
-    res.set('X-RateLimit-Limit', maxRequests);
-    res.set('X-RateLimit-Remaining', maxRequests - recentRequests.length);
-    res.set('X-RateLimit-Reset', new Date(now + windowMs).toISOString());
+    res.set("X-RateLimit-Limit", maxRequests);
+    res.set("X-RateLimit-Remaining", maxRequests - recentRequests.length);
+    res.set("X-RateLimit-Reset", new Date(now + windowMs).toISOString());
 
     next();
   };
@@ -38,7 +42,7 @@ export function createLoginRateLimiter(maxAttempts = 5, windowMs = 15 * 60 * 100
   const loginAttempts = new Map();
 
   return (req, res, next) => {
-    const key = (req.body?.adminId || req.ip || 'unknown') + '_login';
+    const key = (req.body?.adminId || req.ip || "unknown") + "_login";
     const now = Date.now();
 
     if (!loginAttempts.has(key)) {
@@ -46,13 +50,17 @@ export function createLoginRateLimiter(maxAttempts = 5, windowMs = 15 * 60 * 100
     }
 
     const attempts = loginAttempts.get(key);
-    const recentAttempts = attempts.filter(timestamp => now - timestamp < windowMs);
+    const recentAttempts = attempts.filter((timestamp) => now - timestamp < windowMs);
 
     if (recentAttempts.length >= maxAttempts) {
       const remainingTime = Math.ceil((recentAttempts[0] + windowMs - now) / 1000);
-      logger.warn('Login rate limit exceeded', { key, attempts: recentAttempts.length, limit: maxAttempts });
+      logger.warn("Login rate limit exceeded", {
+        key,
+        attempts: recentAttempts.length,
+        limit: maxAttempts,
+      });
       return res.status(429).json({
-        error: 'Too many login attempts. Please try again later.',
+        error: "Too many login attempts. Please try again later.",
         retryAfter: remainingTime,
       });
     }

@@ -14,11 +14,14 @@ interface StoredAuth {
 }
 
 const enc = new TextEncoder();
-const toHex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const toHex = (b: ArrayBuffer) =>
+  [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => new Uint8Array(h.match(/.{2}/g)!.map((x) => parseInt(x, 16)));
 
 async function derive(passcode: string, salt: Uint8Array, iterations: number) {
-  const key = await crypto.subtle.importKey("raw", enc.encode(passcode), "PBKDF2", false, ["deriveBits"]);
+  const key = await crypto.subtle.importKey("raw", enc.encode(passcode), "PBKDF2", false, [
+    "deriveBits",
+  ]);
   const bits = await crypto.subtle.deriveBits(
     { name: "PBKDF2", salt: salt as BufferSource, iterations, hash: "SHA-256" },
     key,
@@ -61,7 +64,10 @@ export async function setPasscode(passcode: string): Promise<void> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iterations = 150_000;
   const hash = await derive(passcode, salt, iterations);
-  localStorage.setItem(STORAGE_KEYS.auth, JSON.stringify({ salt: toHex(salt.buffer), hash, iterations }));
+  localStorage.setItem(
+    STORAGE_KEYS.auth,
+    JSON.stringify({ salt: toHex(salt.buffer), hash, iterations }),
+  );
 }
 
 export async function verifyPasscode(passcode: string): Promise<boolean> {

@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Trophy, CheckCircle, ExternalLink, Download, Layers, Users, Star } from "lucide-react";
-import { commit, getState, useAppState } from "@/lib/store";import { assignmentByTeam, toggleTeamFinalist } from "@/lib/logic";
+import { commit, getState, useAppState } from "@/lib/store";
+import { assignmentByTeam, toggleTeamFinalist } from "@/lib/logic";
 import { exportFinaleCsv } from "@/lib/export";
 import { PageHeader } from "@/components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,10 @@ export const Route = createFileRoute("/admin/results")({
   head: () => ({
     meta: [
       { title: "Finale Selection · Avaahan Ideathon" },
-      { name: "description", content: "Select 2 finalists per domain for the Grand Finale based on PPT submissions." },
+      {
+        name: "description",
+        content: "Select 2 finalists per domain for the Grand Finale based on PPT submissions.",
+      },
     ],
   }),
   component: FinalePage,
@@ -66,23 +70,23 @@ function FinalePage() {
 
     // Sync to backend so other devices see the change
     try {
-      const { getApiUrl } = await import('@/lib/api');
+      const { getApiUrl } = await import("@/lib/api");
       const apiUrl = getApiUrl();
       const syncRes = await fetch(`${apiUrl}/api/teams/${teamId}/finalist`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isFinalist: !!updatedTeam?.isFinalist }),
       });
       if (!syncRes.ok) {
         const err = await syncRes.text();
-        console.error('❌ Finalist sync failed:', syncRes.status, err);
-        toast.warning('Selection saved locally but failed to sync to database.');
+        console.error("❌ Finalist sync failed:", syncRes.status, err);
+        toast.warning("Selection saved locally but failed to sync to database.");
       } else {
-        console.log('✅ Finalist status synced to backend');
+        console.log("✅ Finalist status synced to backend");
       }
     } catch (e) {
-      console.error('❌ Finalist sync exception:', e);
-      toast.warning('Selection saved locally but failed to sync to database.');
+      console.error("❌ Finalist sync exception:", e);
+      toast.warning("Selection saved locally but failed to sync to database.");
     }
 
     if (updatedTeam?.isFinalist) {
@@ -99,16 +103,20 @@ function FinalePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        kicker="Finale Round · Selection & Exports"
-        title="Finale Selection"
-      >
+      <PageHeader kicker="Finale Round · Selection & Exports" title="Finale Selection">
         <Button
           variant={app.settings.resultsRevealed ? "destructive" : "teal"}
           onClick={() => {
-            const next = { ...getState(), settings: { ...getState().settings, resultsRevealed: !app.settings.resultsRevealed } };
+            const next = {
+              ...getState(),
+              settings: { ...getState().settings, resultsRevealed: !app.settings.resultsRevealed },
+            };
             commit(next);
-            toast.success(app.settings.resultsRevealed ? "Results hidden from public page." : "🎉 Results revealed on public page!");
+            toast.success(
+              app.settings.resultsRevealed
+                ? "Results hidden from public page."
+                : "🎉 Results revealed on public page!",
+            );
           }}
         >
           {app.settings.resultsRevealed ? "🙈 Hide Results" : "🎉 Reveal Results"}
@@ -126,20 +134,31 @@ function FinalePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="brut bg-haldi p-4">
           <p className="text-xs uppercase font-black tracking-wide text-ink">Finalists Selected</p>
-          <p className="font-hero text-4xl">{totalFinalists} / {maxPossibleFinalists}</p>
+          <p className="font-hero text-4xl">
+            {totalFinalists} / {maxPossibleFinalists}
+          </p>
           <p className="text-xs text-ink/80 mt-1">Rule: Maximum exactly 2 teams per domain</p>
         </div>
         <div className="brut bg-card p-4">
-          <p className="text-xs uppercase font-black tracking-wide text-muted-foreground">Active Domains</p>
+          <p className="text-xs uppercase font-black tracking-wide text-muted-foreground">
+            Active Domains
+          </p>
           <p className="font-hero text-4xl">{activeDomainsList.length}</p>
           <p className="text-xs text-muted-foreground mt-1">
-            {activeDomainsList.filter((d) => (domainTeamsMap.get(d.id)?.filter((t) => t.isFinalist).length || 0) === 2).length} domains completed selection
+            {
+              activeDomainsList.filter(
+                (d) => (domainTeamsMap.get(d.id)?.filter((t) => t.isFinalist).length || 0) === 2,
+              ).length
+            }{" "}
+            domains completed selection
           </p>
         </div>
         <div className="brut bg-teal text-cream p-4">
           <p className="text-xs uppercase font-black tracking-wide text-cream/90">Action Guide</p>
           <p className="text-sm font-bold mt-1">Review PPT links → Check 'Select for Finale'</p>
-          <p className="text-xs text-cream/80 mt-1">The system limits you to 2 finalists per domain</p>
+          <p className="text-xs text-cream/80 mt-1">
+            The system limits you to 2 finalists per domain
+          </p>
         </div>
       </div>
 
@@ -149,7 +168,7 @@ function FinalePage() {
           onClick={() => setActiveDomainFilter("all")}
           className={cn(
             "border-2 border-ink px-3 py-1 text-xs font-bold uppercase transition-colors shrink-0",
-            activeDomainFilter === "all" ? "bg-ink text-cream" : "bg-card hover:bg-muted"
+            activeDomainFilter === "all" ? "bg-ink text-cream" : "bg-card hover:bg-muted",
           )}
         >
           All Domains ({activeDomainsList.length})
@@ -163,14 +182,14 @@ function FinalePage() {
               onClick={() => setActiveDomainFilter(d.id)}
               className={cn(
                 "border-2 border-ink px-3 py-1 text-xs font-bold uppercase transition-colors shrink-0 flex items-center gap-1.5",
-                activeDomainFilter === d.id ? "bg-ink text-cream" : "bg-card hover:bg-muted"
+                activeDomainFilter === d.id ? "bg-ink text-cream" : "bg-card hover:bg-muted",
               )}
             >
               <span>{d.name}</span>
               <span
                 className={cn(
                   "px-1 py-0.2 text-[10px] rounded-none border border-ink",
-                  finalistCount === 2 ? "bg-success text-cream" : "bg-haldi text-ink"
+                  finalistCount === 2 ? "bg-success text-cream" : "bg-haldi text-ink",
                 )}
               >
                 {finalistCount}/2
@@ -189,7 +208,12 @@ function FinalePage() {
 
           return (
             <div key={dom.id} className="brut bg-card overflow-hidden">
-              <div className={cn("border-b-2 border-ink px-4 py-3 flex items-center justify-between", tone)}>
+              <div
+                className={cn(
+                  "border-b-2 border-ink px-4 py-3 flex items-center justify-between",
+                  tone,
+                )}
+              >
                 <div className="flex items-center gap-2">
                   <Layers className="size-5" />
                   <h3 className="font-hero text-2xl tracking-wide">{dom.name}</h3>
@@ -201,10 +225,12 @@ function FinalePage() {
                   <span
                     className={cn(
                       "border-2 border-ink px-2.5 py-0.5 text-xs font-black uppercase tracking-wider",
-                      finalists.length === 2 ? "bg-success text-cream" : "bg-cream text-ink"
+                      finalists.length === 2 ? "bg-success text-cream" : "bg-cream text-ink",
                     )}
                   >
-                    {finalists.length === 2 ? "✓ 2 Finalists Selected" : `${finalists.length} / 2 Selected`}
+                    {finalists.length === 2
+                      ? "✓ 2 Finalists Selected"
+                      : `${finalists.length} / 2 Selected`}
                   </span>
                 </div>
               </div>
@@ -236,7 +262,7 @@ function FinalePage() {
                             key={t.id}
                             className={cn(
                               "transition-colors",
-                              isFinalist ? "bg-haldi/20 font-medium" : "hover:bg-muted/40"
+                              isFinalist ? "bg-haldi/20 font-medium" : "hover:bg-muted/40",
                             )}
                           >
                             <td className="px-4 py-3">
@@ -250,7 +276,9 @@ function FinalePage() {
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 font-mono text-xs font-bold">{t.registrationId}</td>
+                            <td className="px-4 py-3 font-mono text-xs font-bold">
+                              {t.registrationId}
+                            </td>
                             <td className="px-4 py-3">
                               <span className="font-bold text-base block">{t.name}</span>
                               <span className="text-xs text-muted-foreground">
@@ -265,7 +293,11 @@ function FinalePage() {
                             <td className="px-4 py-3">
                               {t.pptLink ? (
                                 <a
-                                  href={t.pptLink.startsWith("http") ? t.pptLink : `https://${t.pptLink}`}
+                                  href={
+                                    t.pptLink.startsWith("http")
+                                      ? t.pptLink
+                                      : `https://${t.pptLink}`
+                                  }
                                   target="_blank"
                                   rel="noreferrer"
                                   className="inline-flex items-center gap-1.5 border-2 border-ink bg-cream px-2.5 py-1 text-xs font-bold text-vermilion hover:bg-ink hover:text-cream transition-colors"
@@ -273,7 +305,9 @@ function FinalePage() {
                                   <ExternalLink className="size-3.5" /> Open PPT Link
                                 </a>
                               ) : (
-                                <span className="text-xs text-muted-foreground italic">No PPT submitted</span>
+                                <span className="text-xs text-muted-foreground italic">
+                                  No PPT submitted
+                                </span>
                               )}
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -284,7 +318,7 @@ function FinalePage() {
                                 disabled={!isFinalist && finalists.length >= 2}
                                 className={cn(
                                   "font-bold uppercase text-xs tracking-wider",
-                                  isFinalist ? "bg-vermilion text-cream" : ""
+                                  isFinalist ? "bg-vermilion text-cream" : "",
                                 )}
                               >
                                 {isFinalist ? "Remove Finalist" : "Select For Finale"}

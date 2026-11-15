@@ -1,6 +1,17 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Users, Layers, Dices, History, Trophy, Download, Settings, LogOut, ShieldAlert } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  Layers,
+  Dices,
+  History,
+  Trophy,
+  Download,
+  Settings,
+  LogOut,
+  ShieldAlert,
+} from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
 import { toDisplayName } from "@/lib/displayNames";
 import { endSession, hasSession, startSession, verifyPasscode } from "@/lib/auth";
@@ -56,7 +67,14 @@ function AdminLayout() {
 
   if (auth === "checking") return <div className="min-h-screen bg-maroon" />;
   if (auth !== "in") return <Gate onDone={() => setAuth("in")} />;
-  return <Shell onLogout={() => { endSession(); setAuth("login"); }} />;
+  return (
+    <Shell
+      onLogout={() => {
+        endSession();
+        setAuth("login");
+      }}
+    />
+  );
 }
 
 function Shell({ onLogout }: { onLogout: () => void }) {
@@ -70,24 +88,40 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       <aside className="border-b-[3px] border-ink bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r-[3px]">
         <div className="flex items-center justify-between gap-3 px-4 py-4 lg:flex-col lg:items-start">
           <div className="flex items-center gap-3">
-            <img src={EVENT_ASSETS.logo} alt={app.config.parentEventName} className="h-7 w-auto brightness-0 invert lg:h-8" />
+            <img
+              src={EVENT_ASSETS.logo}
+              alt={app.config.parentEventName}
+              className="h-7 w-auto brightness-0 invert lg:h-8"
+            />
           </div>
           <div className="text-right lg:text-left">
             <p className="font-hero text-2xl leading-none text-haldi">{app.config.eventName}</p>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-cream/60">Organiser console</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-cream/60">
+              Organiser console
+            </p>
           </div>
         </div>
-        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-3 lg:flex-col lg:overflow-visible lg:px-3">
+        <nav
+          aria-label="Admin"
+          className="flex gap-1 overflow-x-auto px-2 pb-3 lg:flex-col lg:overflow-visible lg:px-3"
+        >
           <div className="hidden lg:block pt-2 pb-1 px-3 text-[11px] font-black tracking-wider uppercase text-haldi/90 border-b border-ink/20 mb-1">
             Section 1 · Preliminary Round
           </div>
           {NAV_PRELIM.map((n) => {
             const active = path.startsWith(n.to);
             return (
-              <Link key={n.to} to={n.to}
-                className={cn("flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
-                  active ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm" : "border-transparent hover:bg-sidebar-accent")}
-                aria-current={active ? "page" : undefined}>
+              <Link
+                key={n.to}
+                to={n.to}
+                className={cn(
+                  "flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
+                  active
+                    ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm"
+                    : "border-transparent hover:bg-sidebar-accent",
+                )}
+                aria-current={active ? "page" : undefined}
+              >
                 <n.icon className="size-4" /> {n.label}
               </Link>
             );
@@ -99,10 +133,17 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           {NAV_FINALE.map((n) => {
             const active = path.startsWith(n.to);
             return (
-              <Link key={n.to} to={n.to}
-                className={cn("flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
-                  active ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm" : "border-transparent hover:bg-sidebar-accent")}
-                aria-current={active ? "page" : undefined}>
+              <Link
+                key={n.to}
+                to={n.to}
+                className={cn(
+                  "flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
+                  active
+                    ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm"
+                    : "border-transparent hover:bg-sidebar-accent",
+                )}
+                aria-current={active ? "page" : undefined}
+              >
                 <n.icon className="size-4" /> {n.label}
               </Link>
             );
@@ -112,27 +153,42 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             General & Config
           </div>
           {NAV_GENERAL.map((n) => {
-            const active = "exact" in n ? path === n.to || path === `${n.to}/` : path.startsWith(n.to);
+            const active =
+              "exact" in n ? path === n.to || path === `${n.to}/` : path.startsWith(n.to);
             return (
-              <Link key={n.to} to={n.to}
-                className={cn("flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
-                  active ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm" : "border-transparent hover:bg-sidebar-accent")}
-                aria-current={active ? "page" : undefined}>
+              <Link
+                key={n.to}
+                to={n.to}
+                className={cn(
+                  "flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-colors",
+                  active
+                    ? "border-ink bg-sidebar-primary text-sidebar-primary-foreground shadow-hard-sm"
+                    : "border-transparent hover:bg-sidebar-accent",
+                )}
+                aria-current={active ? "page" : undefined}
+              >
                 <n.icon className="size-4" /> {n.label}
               </Link>
             );
           })}
         </nav>
         <div className="hidden px-3 lg:absolute lg:bottom-4 lg:block lg:w-64">
-          <Button variant="outline" size="sm" className="w-full" onClick={onLogout}><LogOut /> Lock console</Button>
+          <Button variant="outline" size="sm" className="w-full" onClick={onLogout}>
+            <LogOut /> Lock console
+          </Button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-haldi px-4 py-2 text-xs font-semibold lg:px-8">
-          <p className="flex items-center gap-2"><ShieldAlert className="size-4 shrink-0" />
-            Data is stored in this browser on this device only — not synced across devices. Clearing browser data erases it. Export a backup regularly.</p>
-          <Button variant="outline" size="sm" className="lg:hidden" onClick={onLogout}><LogOut /></Button>
+          <p className="flex items-center gap-2">
+            <ShieldAlert className="size-4 shrink-0" />
+            Data is stored in this browser on this device only — not synced across devices. Clearing
+            browser data erases it. Export a backup regularly.
+          </p>
+          <Button variant="outline" size="sm" className="lg:hidden" onClick={onLogout}>
+            <LogOut />
+          </Button>
         </div>
         <main className="flex-1 px-4 py-8 lg:px-10">
           {loaded ? <Outlet /> : <p className="text-muted-foreground">Loading data…</p>}
@@ -174,12 +230,29 @@ function Gate({ onDone }: { onDone: () => void }) {
           Enter the organiser passcode to access the admin console.
         </p>
         <div className="mt-6 flex flex-col gap-4">
-          <Field id="pass" label="Passcode"><input id="pass" type="password" autoFocus className={inputCls()} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="current-password" /></Field>
-          {err && <p role="alert" className="text-sm font-bold text-destructive">{err}</p>}
-          <Button type="submit" size="lg" disabled={busy}>{busy ? "Checking…" : "Unlock"}</Button>
+          <Field id="pass" label="Passcode">
+            <input
+              id="pass"
+              type="password"
+              autoFocus
+              className={inputCls()}
+              value={pass}
+              onChange={(e) => setPass(e.target.value)}
+              autoComplete="current-password"
+            />
+          </Field>
+          {err && (
+            <p role="alert" className="text-sm font-bold text-destructive">
+              {err}
+            </p>
+          )}
+          <Button type="submit" size="lg" disabled={busy}>
+            {busy ? "Checking…" : "Unlock"}
+          </Button>
         </div>
         <p className="mt-6 border-t-2 border-dashed border-ink pt-3 text-[11px] text-muted-foreground">
-          This is a local browser gate, not server-side security. Anyone with access to this device's browser data could bypass it.
+          This is a local browser gate, not server-side security. Anyone with access to this
+          device's browser data could bypass it.
         </p>
       </form>
     </div>
