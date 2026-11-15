@@ -137,7 +137,7 @@ function PublicPage() {
             <img src={EVENT_ASSETS.ideathonLogo} alt={config.eventName} className="w-3/4 max-w-2xl mx-auto" />
           </h1>
           
-          <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC · Curated by Cybernix</p>
+          <p className="font-deco text-sm text-haldi uppercase mt-3 tracking-widest">by Phoenix · NSEC · Curated by Cybernix x Flagship</p>
           
           {config.tagline && <p className="font-deco mt-4 text-2xl text-cream italic">{config.tagline}</p>}
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-cream/95 backdrop-blur-sm bg-ink/20 rounded-lg p-4">{config.description}</p>
@@ -441,7 +441,7 @@ function PublicPage() {
             <div className="text-sm">
               <p className="font-bold">{config.organiserName}</p>
               <p className="text-cream/70">{config.institutionName}</p>
-              <p className="text-cream/50 text-xs mt-1">Curated by Cybernix</p>
+              <p className="text-cream/50 text-xs mt-1">Curated by Cybernix x Flagship</p>
             </div>
           </div>
           <div className="text-sm">
