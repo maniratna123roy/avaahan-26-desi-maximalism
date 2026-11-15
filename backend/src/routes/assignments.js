@@ -248,8 +248,8 @@ assignmentsRouter.post('/draw', verifyAdminToken, verifyAdminRole(['admin', 'sup
   }
 });
 
-// GET /api/assignments - List all assignments
-assignmentsRouter.get('/', async (req, res, next) => {
+// GET /api/assignments - List all assignments - ADMIN ONLY
+assignmentsRouter.get('/', verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
   
   try {

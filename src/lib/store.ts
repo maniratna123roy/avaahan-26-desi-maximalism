@@ -128,7 +128,12 @@ export function commit(next: AppState): Result {
 export async function syncTeamsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
-    const res = await fetch(`${apiUrl}/api/teams?limit=500`);
+    const token = getAdminToken();
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`${apiUrl}/api/teams?limit=500`, { headers });
     if (!res.ok) { console.warn("⚠️ Teams sync failed:", res.status); return; }
     const data = await res.json();
     if (!Array.isArray(data.teams)) return;
@@ -161,7 +166,12 @@ export async function syncTeamsFromBackend(): Promise<void> {
 export async function syncAssignmentsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
-    const res = await fetch(`${apiUrl}/api/assignments`);
+    const token = getAdminToken();
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`${apiUrl}/api/assignments`, { headers });
     if (!res.ok) { console.warn("⚠️ Assignments sync failed:", res.status); return; }
     const data = await res.json();
     if (!Array.isArray(data.assignments)) return;
@@ -192,7 +202,12 @@ export async function syncAssignmentsFromBackend(): Promise<void> {
 export async function syncDomainsFromBackend(): Promise<void> {
   try {
     const apiUrl = getApiUrl();
-    const res = await fetch(`${apiUrl}/api/domains`);
+    const token = getAdminToken();
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`${apiUrl}/api/domains`, { headers });
     if (!res.ok) { console.warn("⚠️ Domains sync failed:", res.status); return; }
     const data = await res.json();
     if (!Array.isArray(data.domains)) return;

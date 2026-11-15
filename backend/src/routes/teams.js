@@ -168,8 +168,8 @@ teamsRouter.post('/', async (req, res, next) => {
   }
 });
 
-// GET /api/teams - List all teams (Phase 2: Pagination)
-teamsRouter.get('/', async (req, res, next) => {
+// GET /api/teams - List all teams (Phase 2: Pagination) - ADMIN ONLY
+teamsRouter.get('/', verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
   const { page = 1, limit = 50, sort = 'created_at', order = 'DESC' } = req.query;
   
