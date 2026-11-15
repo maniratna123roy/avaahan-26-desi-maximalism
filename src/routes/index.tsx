@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { PartyPopper, Users, Ticket, Sparkles, Tv, Target, Lock, CircleCheck } from "lucide-react";
+import { useState, useEffect } from "react";
+import { PartyPopper, Users, Ticket, Sparkles, Tv, Target, Lock, CircleCheck, Clock } from "lucide-react";
 import { EVENT_ASSETS } from "@/config/event";
 import { commit, getState, useAppState, useStoreLoaded } from "@/lib/store";
 import { registerTeam, registrationState, assignmentByTeam } from "@/lib/logic";
@@ -152,9 +152,7 @@ function PublicPage() {
                 🏆 View Top 20 Teams
               </Button>
             )}
-            <div className="brut-sm bg-haldi text-ink px-4 py-2 rounded-lg font-bold">
-              <p className="font-mono text-sm">{loaded ? app.teams.length : "—"} teams registered</p>
-            </div>
+            <CountdownTimer />
           </div>
           
           {(config.eventDates || config.venue) && (
@@ -198,7 +196,6 @@ function PublicPage() {
             </h2>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-3">
               <InfoRow label="Team size" value={`${config.minTeamSize}–${config.maxTeamSize} members`} />
-              <InfoRow label="Registered" value={loaded ? `${app.teams.length} teams` : "—"} />
               <div className="col-span-2 pt-1 sm:pt-0">
                 <StatusPill status={status} loaded={loaded} />
               </div>
@@ -507,6 +504,50 @@ function StatusPill({ status, loaded }: { status: string; loaded: boolean }) {
   } as const;
   const [cls, label] = map[status as keyof typeof map];
   return <p className={cn("brut-sm w-fit px-3 py-1.5 text-sm font-bold uppercase", loaded ? cls : "bg-cream text-ink")}>{loaded ? label : "Checking status…"}</p>;
+}
+
+function CountdownTimer() {
+  const [timeLeft, setTimeLeft] = useState<string>("");
+  const [isUrgent, setIsUrgent] = useState(false);
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      // November 18, 2026, 11:59 PM IST
+      const deadline = new Date("2026-11-18T23:59:00+05:30");
+      const now = new Date();
+      const difference = deadline.getTime() - now.getTime();
+
+      if (difference <= 0) {
+        setTimeLeft("Registration closed");
+        setIsUrgent(false);
+        return;
+      }
+
+      const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((difference / 1000 / 60) % 60);
+      const seconds = Math.floor((difference / 1000) % 60);
+
+      setTimeLeft(`${days}d ${hours}h ${minutes}m ${seconds}s`);
+      setIsUrgent(days === 0 && hours < 12);
+    };
+
+    calculateTimeLeft();
+    const interval = setInterval(calculateTimeLeft, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className={cn("brut-sm px-4 py-3 rounded-lg font-bold flex flex-col gap-1", isUrgent ? "bg-pink text-ink animate-pulse" : "bg-haldi text-ink")}>
+      <div className="flex items-center gap-2">
+        <Clock className="size-4" />
+        <p className="text-[11px] font-black uppercase tracking-widest">Registration closes in</p>
+      </div>
+      <p className="font-mono text-sm">{timeLeft}</p>
+      {isUrgent && <p className="text-[10px] font-black uppercase tracking-widest text-center">⚡ Hurry! Seats filling fast</p>}
+    </div>
+  );
 }
 
 function ClosedState({ status }: { status: string }) {
