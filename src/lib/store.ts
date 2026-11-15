@@ -197,8 +197,6 @@ export async function syncDomainsFromBackend(): Promise<void> {
     const data = await res.json();
     if (!Array.isArray(data.domains)) return;
 
-    console.log(`📥 Fetched ${data.domains.length} domains from backend`);
-
     const domains = data.domains.map((d: any) => ({
       id: d.id,
       name: d.name,
@@ -209,8 +207,6 @@ export async function syncDomainsFromBackend(): Promise<void> {
       createdAt: d.created_at || new Date().toISOString(),
       updatedAt: d.updated_at || new Date().toISOString(),
     }));
-
-    console.log("📋 Synced domains:", domains.map(d => ({ id: d.id, name: d.name, order: d.order })));
 
     state = { ...state, domains };
     emit();
@@ -277,26 +273,21 @@ export async function updateDomainBackend(domainId: string, name: string, descri
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    console.log(`📤 Updating domain ${domainId}:`, { name, description });
     const res = await fetch(`${apiUrl}/api/domains/${domainId}`, {
       method: "PUT",
       headers,
       body: JSON.stringify({ name, description }),
     });
     if (res.ok) {
-      console.log(`✅ Domain ${domainId} updated successfully`);
       // Refresh domains from backend after successful update
       setTimeout(() => {
-        console.log(`🔄 Refreshing domains from backend...`);
         syncDomainsFromBackend();
       }, 500);
       return true;
     } else {
-      console.warn(`❌ Domain update failed: ${res.status}`, await res.text());
       return false;
     }
   } catch (e) {
-    console.error(`❌ Domain update error:`, e);
     return false;
   }
 }
