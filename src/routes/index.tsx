@@ -155,6 +155,10 @@ function PublicPage() {
             <CountdownTimer />
           </div>
           
+          {loaded && <div className="mt-6 max-w-md mx-auto">
+            <SeatsIndicator teamCount={app.teams.length} capacity={config.registrationCapacity} />
+          </div>}
+          
           {(config.eventDates || config.venue) && (
             <p className="mt-6 text-sm font-bold border-t-2 border-dashed border-haldi/50 pt-4">
               {[config.eventDates, config.venue].filter(Boolean).join(" · ")}
@@ -546,6 +550,39 @@ function CountdownTimer() {
       </div>
       <p className="font-mono text-sm">{timeLeft}</p>
       {isUrgent && <p className="text-[10px] font-black uppercase tracking-widest text-center">⚡ Hurry! Seats filling fast</p>}
+    </div>
+  );
+}
+
+function SeatsIndicator({ teamCount, capacity }: { teamCount: number; capacity: number }) {
+  const fillPercentage = (teamCount / capacity) * 100;
+  const isFilling = fillPercentage >= 75;
+  const isAlmostFull = fillPercentage >= 90;
+
+  let urgencyMessage = "";
+  let barColor = "bg-haldi";
+
+  if (isAlmostFull) {
+    urgencyMessage = "🔥 Almost full! Register now!";
+    barColor = "bg-pink";
+  } else if (isFilling) {
+    urgencyMessage = "🚀 Seats filling up fast!";
+    barColor = "bg-vermilion";
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="relative w-full h-3 bg-ink/20 rounded-full overflow-hidden border-2 border-ink brut-sm">
+        <div
+          className={cn("h-full transition-all duration-500", barColor, isAlmostFull && "animate-pulse")}
+          style={{ width: `${Math.min(fillPercentage, 100)}%` }}
+        />
+      </div>
+      {urgencyMessage && (
+        <p className={cn("text-[11px] font-black uppercase tracking-widest text-center", isAlmostFull ? "text-pink animate-pulse" : "text-vermilion")}>
+          {urgencyMessage}
+        </p>
+      )}
     </div>
   );
 }
