@@ -561,13 +561,16 @@ function SeatsIndicator({ teamCount, capacity }: { teamCount: number; capacity: 
 
   let urgencyMessage = "";
   let barColor = "bg-haldi";
+  let messageColor = "text-haldi";
 
   if (isAlmostFull) {
     urgencyMessage = "🔥 Almost full! Register now!";
     barColor = "bg-pink";
+    messageColor = "text-pink animate-pulse";
   } else if (isFilling) {
     urgencyMessage = "⚠️ Not many seats are remaining";
-    barColor = "bg-vermilion";
+    barColor = "bg-haldi";
+    messageColor = "text-haldi";
   }
 
   return (
@@ -579,7 +582,7 @@ function SeatsIndicator({ teamCount, capacity }: { teamCount: number; capacity: 
         />
       </div>
       {urgencyMessage && (
-        <p className={cn("text-[11px] font-black uppercase tracking-widest text-center", isAlmostFull ? "text-pink animate-pulse" : "text-vermilion")}>
+        <p className={cn("text-[11px] font-black uppercase tracking-widest text-center", messageColor)}>
           {urgencyMessage}
         </p>
       )}
