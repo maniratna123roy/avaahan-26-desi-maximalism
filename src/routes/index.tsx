@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = [
-  { icon: Users, title: "Form your team", text: "2 to 4 members, one leader." },
+  { icon: Users, title: "Form your team", text: "2 to 3 members, one leader." },
   { icon: Ticket, title: "Register", text: "Fill the form below. Get your registration ID." },
   { icon: Sparkles, title: "Wait for the draw", text: "Organisers close registrations." },
   { icon: Tv, title: "Watch it live", text: "A live lottery on the big screen." },
