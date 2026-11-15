@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { secureRandomInt, secureSample } from "@/lib/random";
-import { confirmAssignment, createDefaultState, deleteTeam, domainStats, eligibleTeams, isComplete, registerTeam, registrationState, setRegistrationOpen } from "@/lib/logic";
+import {
+  confirmAssignment,
+  createDefaultState,
+  deleteTeam,
+  domainStats,
+  eligibleTeams,
+  isComplete,
+  registerTeam,
+  registrationState,
+  setRegistrationOpen,
+} from "@/lib/logic";
 import { lotteryReducer, initialLottery } from "@/lib/lotteryMachine";
 import { csvEscape } from "@/lib/export";
 import type { AppState } from "@/types";
@@ -35,12 +45,18 @@ describe("registration rules", () => {
     expect(r.ok).toBe(false);
   });
   it("rejects more than four members", () => {
-    const members = [1, 2, 3, 4, 5].map((k) => ({ name: `Person ${String.fromCharCode(65 + k)}`, email: `p${k}@x.in` }));
+    const members = [1, 2, 3, 4, 5].map((k) => ({
+      name: `Person ${String.fromCharCode(65 + k)}`,
+      email: `p${k}@x.in`,
+    }));
     expect(registerTeam(createDefaultState(), { ...input(1), members }).ok).toBe(false);
   });
   it("rejects a reused email across teams, case-insensitively", () => {
     const s = withTeams(1);
-    const r = registerTeam(s, { ...input(2), members: [{ name: "A B", email: "LEAD1@x.in" }, input(2).members[1]] });
+    const r = registerTeam(s, {
+      ...input(2),
+      members: [{ name: "A B", email: "LEAD1@x.in" }, input(2).members[1]],
+    });
     expect(r.ok).toBe(false);
   });
   it("rejects duplicate team names ignoring case and spaces", () => {
@@ -74,7 +90,7 @@ describe("allocation rules", () => {
     if (!r.ok) throw new Error(r.error);
     expect(domainStats(r.value)[0]).toMatchObject({ remaining: 0, status: "complete" });
     expect(domainStats(r.value)[0].assigned).toHaveLength(2);
-    expect(eligibleTeams(r.value).map(t => t.id)).toEqual([s.teams[2].id, s.teams[3].id]);
+    expect(eligibleTeams(r.value).map((t) => t.id)).toEqual([s.teams[2].id, s.teams[3].id]);
   });
   it("never puts a third team into a domain", () => {
     let s = withTeams(20);
@@ -89,7 +105,9 @@ describe("allocation rules", () => {
     const r1 = confirmAssignment(s, s.domains[0].id, [s.teams[0].id, s.teams[1].id], "d1");
     if (!r1.ok) throw new Error();
     s = r1.value;
-    expect(confirmAssignment(s, s.domains[1].id, [s.teams[0].id, s.teams[2].id], "d2").ok).toBe(false);
+    expect(confirmAssignment(s, s.domains[1].id, [s.teams[0].id, s.teams[2].id], "d2").ok).toBe(
+      false,
+    );
     expect(eligibleTeams(s)).toHaveLength(18);
   });
   it("rejects the same team twice in one draw and saves nothing", () => {
@@ -101,7 +119,12 @@ describe("allocation rules", () => {
     let s = withTeams(20);
     for (let i = 0; i < 10; i++) {
       expect(isComplete(s)).toBe(false);
-      const r = confirmAssignment(s, s.domains[i].id, [s.teams[2 * i].id, s.teams[2 * i + 1].id], `d${i}`);
+      const r = confirmAssignment(
+        s,
+        s.domains[i].id,
+        [s.teams[2 * i].id, s.teams[2 * i + 1].id],
+        `d${i}`,
+      );
       if (!r.ok) throw new Error(r.error);
       s = r.value;
     }
@@ -130,7 +153,7 @@ describe("fair random selection", () => {
     const counts = new Array(20).fill(0);
     const N = 40000;
     for (let i = 0; i < N; i++) counts[secureRandomInt(20)]++;
-    for (const c of counts) expect(Math.abs(c - N / 20)).toBeLessThan(N / 20 * 0.1);
+    for (const c of counts) expect(Math.abs(c - N / 20)).toBeLessThan((N / 20) * 0.1);
   });
 });
 
@@ -146,7 +169,9 @@ describe("lottery state machine", () => {
   it("ignores STOP before START and confirm before result", () => {
     let s = lotteryReducer(initialLottery, { type: "STOP", result: ["a"] });
     expect(s.phase).toBe("idle");
-    s = lotteryReducer(lotteryReducer(s, { type: "SELECT_DOMAIN", domainId: "d" }), { type: "CONFIRM" });
+    s = lotteryReducer(lotteryReducer(s, { type: "SELECT_DOMAIN", domainId: "d" }), {
+      type: "CONFIRM",
+    });
     expect(s.phase).toBe("domain-selected");
   });
   it("redraw keeps the same domain and clears the result", () => {

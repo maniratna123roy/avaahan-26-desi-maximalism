@@ -73,8 +73,9 @@ export function validateRegistration(
         seen.get(m.email) === 0 ? "the team leader" : `member ${seen.get(m.email)! + 1}`
       } in this team.`;
     else seen.set(m.email, i);
-    
-    if (!m.academicYear) errors[`members.${i}.academicYear`] = `${who}'s academic year is required.`;
+
+    if (!m.academicYear)
+      errors[`members.${i}.academicYear`] = `${who}'s academic year is required.`;
     if (!m.branch) errors[`members.${i}.branch`] = `${who}'s branch is required.`;
   });
 

@@ -29,10 +29,17 @@ export type LotteryAction =
   | { type: "REDRAW" }
   | { type: "COMPLETE" }
   | { type: "DISMISS_ERROR" };
- 
-export type ImmediateLotteryAction = LotteryAction | { type: "ALLOCATED"; result: string[] } | { type: "STOP_FAILED"; error: string };
 
-export const initialLottery: LotteryState = { phase: "idle", domainId: null, result: null, drawId: null, error: null };
+export type ImmediateLotteryAction =
+  LotteryAction | { type: "ALLOCATED"; result: string[] } | { type: "STOP_FAILED"; error: string };
+
+export const initialLottery: LotteryState = {
+  phase: "idle",
+  domainId: null,
+  result: null,
+  drawId: null,
+  error: null,
+};
 
 const ALLOWED: Record<LotteryAction["type"], LotteryPhase[]> = {
   SELECT_DOMAIN: ["idle", "domain-selected", "error"],
@@ -48,7 +55,8 @@ const ALLOWED: Record<LotteryAction["type"], LotteryPhase[]> = {
   DISMISS_ERROR: ["error"],
 };
 
-export const canDo = (phase: LotteryPhase, type: LotteryAction["type"]) => ALLOWED[type].includes(phase);
+export const canDo = (phase: LotteryPhase, type: LotteryAction["type"]) =>
+  ALLOWED[type].includes(phase);
 
 export function lotteryReducer(s: LotteryState, a: ImmediateLotteryAction): LotteryState {
   if (a.type === "ALLOCATED") {
@@ -82,6 +90,12 @@ export function lotteryReducer(s: LotteryState, a: ImmediateLotteryAction): Lott
     case "COMPLETE":
       return { ...initialLottery, phase: "completed" };
     case "DISMISS_ERROR":
-      return { ...s, phase: s.domainId ? "domain-selected" : "idle", error: null, result: null, drawId: null };
+      return {
+        ...s,
+        phase: s.domainId ? "domain-selected" : "idle",
+        error: null,
+        result: null,
+        drawId: null,
+      };
   }
 }

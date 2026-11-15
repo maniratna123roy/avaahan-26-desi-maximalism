@@ -25,6 +25,8 @@ export function secureSample<T>(items: readonly T[], count: number): T[] {
 
 export function uid(prefix = ""): string {
   const c = globalThis.crypto;
-  const id = c?.randomUUID ? c.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const id = c?.randomUUID
+    ? c.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   return prefix ? `${prefix}_${id}` : id;
 }

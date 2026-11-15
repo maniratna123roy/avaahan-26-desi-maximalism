@@ -1,7 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Search, Pencil, Trash2, Eye, X, FileUp, ExternalLink, Dices, Layers, Download, CheckCircle, Clock } from "lucide-react";
+import {
+  Search,
+  Pencil,
+  Trash2,
+  Eye,
+  X,
+  FileUp,
+  ExternalLink,
+  Dices,
+  Layers,
+  Download,
+  CheckCircle,
+  Clock,
+} from "lucide-react";
 import { commit, deleteTeamFromBackend, getState, useAppState } from "@/lib/store";
 import {
   assignTeamToDomain,
@@ -22,7 +35,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { Team } from "@/types";
 
 export const Route = createFileRoute("/admin/teams")({
-  head: () => ({ meta: [{ title: "Preliminary Teams · Avahaan Ideathon" }, { name: "description", content: "Preliminary Round Teams and PPT Submissions." }] }),
+  head: () => ({
+    meta: [
+      { title: "Preliminary Teams · Avahaan Ideathon" },
+      { name: "description", content: "Preliminary Round Teams and PPT Submissions." },
+    ],
+  }),
   component: TeamsPage,
 });
 
@@ -57,9 +75,12 @@ function TeamsPage() {
       if (filter === "ppt_pending" && t.pptLink) return false;
       if (filter.startsWith("dom:") && a?.domainId !== filter.slice(4)) return false;
       if (!needle) return true;
-      return [t.name, t.registrationId, t.pptLink || "", ...t.members.flatMap((m) => [m.name, m.email])].some((v) =>
-        v.toLowerCase().includes(needle)
-      );
+      return [
+        t.name,
+        t.registrationId,
+        t.pptLink || "",
+        ...t.members.flatMap((m) => [m.name, m.email]),
+      ].some((v) => v.toLowerCase().includes(needle));
     });
   }, [app, q, filter, asg]);
 
@@ -80,33 +101,33 @@ function TeamsPage() {
       toast.error(saved.error);
       return;
     }
-    
+
     // Sync allocations to backend database using the shared function (includes registration_id)
-    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
+    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import("@/lib/store");
     const syncResult = await syncAllAssignmentsToBackend(res.value.assignments);
-    
+
     if (!syncResult.success) {
       toast.error(`Failed to sync to database: ${syncResult.error}`, { duration: 10000 });
       return;
     }
-    
+
     toast.success("All unassigned teams successfully allocated across domains!");
-    
+
     // Refresh from backend
     setTimeout(() => syncAssignmentsFromBackend(), 500);
   };
 
   const handleSavePpt = async () => {
     if (!pptModalTeam) return;
-    
+
     // First update backend
-    const { updateTeamPptBackend, syncTeamsFromBackend } = await import('@/lib/store');
+    const { updateTeamPptBackend, syncTeamsFromBackend } = await import("@/lib/store");
     const backendSuccess = await updateTeamPptBackend(pptModalTeam.id, pptUrlInput);
-    
+
     if (!backendSuccess) {
       toast.error("Failed to update backend. Changes may not persist.");
     }
-    
+
     // Then update local state
     const res = updateTeamPpt(getState(), pptModalTeam.id, pptUrlInput);
     if (!res.ok) {
@@ -118,66 +139,70 @@ function TeamsPage() {
       toast.error(saved.error);
       return;
     }
-    
+
     toast.success(`PPT link ${pptUrlInput.trim() ? "saved" : "cleared"} for ${pptModalTeam.name}.`);
     setPptModalTeam(null);
-    
+
     // Refresh teams data from backend
     setTimeout(() => syncTeamsFromBackend(), 500);
   };
 
   const handleManualAssign = async () => {
     if (!assignModalTeam || !selectedDomainId) return;
-    
+
     // Get domain name
-    const domain = app.domains.find(d => d.id === selectedDomainId);
+    const domain = app.domains.find((d) => d.id === selectedDomainId);
     const domainName = domain?.name || `Domain ${selectedDomainId}`;
-    
-    console.log('🎯 Manual assignment starting:', {
+
+    console.log("🎯 Manual assignment starting:", {
       team: assignModalTeam.name,
       teamId: assignModalTeam.id,
       domain: domainName,
       domainId: selectedDomainId,
     });
-    
+
     // First update local state
     const res = assignTeamToDomain(getState(), assignModalTeam.id, selectedDomainId);
     if (!res.ok) {
-      console.error('❌ Assignment failed:', res.error);
+      console.error("❌ Assignment failed:", res.error);
       toast.error(res.error);
       return;
     }
-    
-    console.log('✅ Local state updated, now syncing to backend...');
-    console.log('📊 Total assignments to sync:', res.value.assignments.length);
-    
+
+    console.log("✅ Local state updated, now syncing to backend...");
+    console.log("📊 Total assignments to sync:", res.value.assignments.length);
+
     const saved = commit(res.value);
     if (!saved.ok) {
-      console.error('❌ Commit failed:', saved.error);
-      toast.error(saved.error || 'Failed to save assignment locally');
+      console.error("❌ Commit failed:", saved.error);
+      toast.error(saved.error || "Failed to save assignment locally");
       return;
     }
-    
+
     // Then sync ALL assignments to backend (not just this one!)
-    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import('@/lib/store');
-    
-    console.log('🚀 Calling syncAllAssignmentsToBackend with', res.value.assignments.length, 'assignments');
+    const { syncAllAssignmentsToBackend, syncAssignmentsFromBackend } = await import("@/lib/store");
+
+    console.log(
+      "🚀 Calling syncAllAssignmentsToBackend with",
+      res.value.assignments.length,
+      "assignments",
+    );
     const syncResult = await syncAllAssignmentsToBackend(res.value.assignments);
-    
+
     if (!syncResult.success) {
-      console.error('❌ Backend sync failed:', syncResult.error);
+      console.error("❌ Backend sync failed:", syncResult.error);
       toast.error(`Failed to sync to database: ${syncResult.error}`, { duration: 10000 });
       return;
     }
-    
-    console.log('✅ Backend sync successful, showing success toast');
+
+    console.log("✅ Backend sync successful, showing success toast");
     toast.success(`${assignModalTeam.name} allocated to ${domName.get(selectedDomainId)}.`);
     setAssignModalTeam(null);
-    
+
     // Refresh from backend to confirm
-    console.log('🔄 Scheduling refresh from backend in 500ms...');
+    console.log("🔄 Scheduling refresh from backend in 500ms...");
     setTimeout(() => {
-      console.log('🔄 Refreshing assignments from backend now...');
+      console.log("🔄 Refreshing assignments from backend now...");
       syncAssignmentsFromBackend();
     }, 500);
   };
@@ -194,7 +219,11 @@ function TeamsPage() {
         <Button variant="teal" onClick={handleAutoAllocate} disabled={app.teams.length === 0}>
           <Dices className="size-4 mr-1.5" /> Auto-Allocate All Teams
         </Button>
-        <Button variant="outline" onClick={() => exportPreliminaryCsv(app)} disabled={!app.teams.length}>
+        <Button
+          variant="outline"
+          onClick={() => exportPreliminaryCsv(app)}
+          disabled={!app.teams.length}
+        >
           <Download className="size-4 mr-1.5" /> Export Preliminary CSV
         </Button>
       </PageHeader>
@@ -207,11 +236,15 @@ function TeamsPage() {
         </div>
         <div className="brut bg-haldi p-3">
           <p className="text-xs uppercase font-bold text-ink">Domains Allocated</p>
-          <p className="font-hero text-3xl">{assignedCount} / {app.teams.length}</p>
+          <p className="font-hero text-3xl">
+            {assignedCount} / {app.teams.length}
+          </p>
         </div>
         <div className="brut bg-teal text-cream p-3">
           <p className="text-xs uppercase font-bold text-cream/90">PPTs Submitted</p>
-          <p className="font-hero text-3xl">{pptCount} / {app.teams.length}</p>
+          <p className="font-hero text-3xl">
+            {pptCount} / {app.teams.length}
+          </p>
         </div>
         <div className="brut bg-pink text-cream p-3">
           <p className="text-xs uppercase font-bold text-cream/90">Unassigned Teams</p>
@@ -241,14 +274,22 @@ function TeamsPage() {
           <option value="unassigned">Unassigned</option>
           <option value="ppt_submitted">PPT Submitted</option>
           <option value="ppt_pending">PPT Pending</option>
-          {[...app.domains].sort((a, b) => a.order - b.order).map((d) => (
-            <option key={d.id} value={`dom:${d.id}`}>
-              Domain: {d.name}
-            </option>
-          ))}
+          {[...app.domains]
+            .sort((a, b) => a.order - b.order)
+            .map((d) => (
+              <option key={d.id} value={`dom:${d.id}`}>
+                Domain: {d.name}
+              </option>
+            ))}
         </select>
         {(q || filter !== "all") && (
-          <Button variant="outline" onClick={() => { setQ(""); setFilter("all"); }}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setQ("");
+              setFilter("all");
+            }}
+          >
             <X /> Clear
           </Button>
         )}
@@ -258,7 +299,10 @@ function TeamsPage() {
         <p className="text-xs font-bold uppercase text-muted-foreground">
           {rows.length} team{rows.length === 1 ? "" : "s"} found
         </p>
-        <Link to="/admin/lottery" className="text-xs font-bold uppercase underline text-vermilion hover:text-ink flex items-center gap-1">
+        <Link
+          to="/admin/lottery"
+          className="text-xs font-bold uppercase underline text-vermilion hover:text-ink flex items-center gap-1"
+        >
           <Dices className="size-3.5" /> Open Live Lottery Wheel
         </Link>
       </div>
@@ -267,7 +311,15 @@ function TeamsPage() {
         <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-ink text-left text-xs uppercase tracking-wider text-cream">
             <tr>
-              {["Reg ID", "Team", "Leader Phone", "Allocated Domain", "PPT Status", "PPT Link", "Actions"].map((h) => (
+              {[
+                "Reg ID",
+                "Team",
+                "Leader Phone",
+                "Allocated Domain",
+                "PPT Status",
+                "PPT Link",
+                "Actions",
+              ].map((h) => (
                 <th key={h} className="px-3 py-2.5">
                   {h}
                 </th>
@@ -278,7 +330,9 @@ function TeamsPage() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
-                  {app.teams.length ? "No teams match this filter." : "No teams have registered yet."}
+                  {app.teams.length
+                    ? "No teams match this filter."
+                    : "No teams have registered yet."}
                 </td>
               </tr>
             )}
@@ -289,7 +343,9 @@ function TeamsPage() {
                   <td className="px-3 py-2 font-mono text-xs font-bold">{t.registrationId}</td>
                   <td className="px-3 py-2">
                     <span className="font-bold block">{t.name}</span>
-                    <span className="text-xs text-muted-foreground">{t.members[0]?.name} · {t.members.length} members</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t.members[0]?.name} · {t.members.length} members
+                    </span>
                   </td>
                   <td className="px-3 py-2 font-mono text-xs">{t.leaderPhone}</td>
                   <td className="px-3 py-2">
@@ -355,14 +411,15 @@ function TeamsPage() {
                           onClick={async () => {
                             if (confirm(`Delete PPT submission for ${t.name}?`)) {
                               // Update backend first
-                              const { updateTeamPptBackend, syncTeamsFromBackend } = await import('@/lib/store');
+                              const { updateTeamPptBackend, syncTeamsFromBackend } =
+                                await import("@/lib/store");
                               const backendSuccess = await updateTeamPptBackend(t.id, "");
-                              
+
                               if (!backendSuccess) {
                                 toast.error("Failed to delete from backend.");
                                 return;
                               }
-                              
+
                               // Update local state
                               const res = updateTeamPpt(getState(), t.id, "");
                               if (!res.ok) {
@@ -375,7 +432,7 @@ function TeamsPage() {
                                 return;
                               }
                               toast.success(`PPT link removed for ${t.name}.`);
-                              
+
                               // Refresh from backend
                               setTimeout(() => syncTeamsFromBackend(), 500);
                             }
@@ -385,13 +442,28 @@ function TeamsPage() {
                           <Trash2 className="size-3" />
                         </Button>
                       )}
-                      <Button size="icon" variant="ghost" aria-label={`View ${t.name}`} onClick={() => setView(t)}>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`View ${t.name}`}
+                        onClick={() => setView(t)}
+                      >
                         <Eye className="size-4" />
                       </Button>
-                      <Button size="icon" variant="ghost" aria-label={`Edit ${t.name}`} onClick={() => setEdit(t)}>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Edit ${t.name}`}
+                        onClick={() => setEdit(t)}
+                      >
                         <Pencil className="size-4" />
                       </Button>
-                      <Button size="icon" variant="ghost" aria-label={`Delete ${t.name}`} onClick={() => setDel(t)}>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Delete ${t.name}`}
+                        onClick={() => setDel(t)}
+                      >
                         <Trash2 className="size-4" />
                       </Button>
                     </div>
@@ -428,8 +500,8 @@ function TeamsPage() {
                 Cancel
               </Button>
               {pptModalTeam?.pptLink && (
-                <Button 
-                  variant="destructive" 
+                <Button
+                  variant="destructive"
                   onClick={() => {
                     if (confirm(`Remove PPT submission for ${pptModalTeam.name}?`)) {
                       setPptUrlInput("");
@@ -491,43 +563,90 @@ function TeamsPage() {
       {/* View Team Dialog */}
       <Dialog open={!!view} onOpenChange={(v) => !v && setView(null)}>
         <DialogContent className="brut-lg max-h-[90vh] overflow-y-auto rounded-none border-ink bg-cream">
-          {view && (() => {
-            const a = asg.get(view.id);
-            return (
-              <>
-                <DialogHeader><DialogTitle className="font-hero text-4xl">{view.name}</DialogTitle></DialogHeader>
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-xs font-bold uppercase text-muted-foreground">Reg ID</dt><dd className="font-mono">{view.registrationId}</dd></div>
-                  <div><dt className="text-xs font-bold uppercase text-muted-foreground">Leader phone</dt><dd className="font-mono">{view.leaderPhone}</dd></div>
-                  <div><dt className="text-xs font-bold uppercase text-muted-foreground">Registered</dt><dd>{fmt(view.createdAt)}</dd></div>
-                  <div><dt className="text-xs font-bold uppercase text-muted-foreground">Domain</dt><dd>{a ? domName.get(a.domainId) : "Unassigned"}</dd></div>
-                  <div className="col-span-2">
-                    <dt className="text-xs font-bold uppercase text-muted-foreground">PPT Submission</dt>
-                    <dd>{view.pptLink ? <a href={view.pptLink} target="_blank" rel="noreferrer" className="text-vermilion underline font-mono text-xs">{view.pptLink}</a> : "Pending"}</dd>
-                  </div>
-                </dl>
-                <ol className="mt-2 space-y-2">
-                  {view.members.map((m, i) => (
-                    <li key={m.id} className="border-2 border-ink bg-card px-3 py-2 text-sm">
-                      <b>{m.name}</b> {m.isLeader && <span className="ml-1 bg-primary px-1 text-[10px] font-bold uppercase text-primary-foreground">Leader</span>}
-                      <span className="block text-xs text-muted-foreground">#{i + 1} · {m.branch} ({m.academicYear}) · {m.email}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            );
-          })()}
+          {view &&
+            (() => {
+              const a = asg.get(view.id);
+              return (
+                <>
+                  <DialogHeader>
+                    <DialogTitle className="font-hero text-4xl">{view.name}</DialogTitle>
+                  </DialogHeader>
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <dt className="text-xs font-bold uppercase text-muted-foreground">Reg ID</dt>
+                      <dd className="font-mono">{view.registrationId}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase text-muted-foreground">
+                        Leader phone
+                      </dt>
+                      <dd className="font-mono">{view.leaderPhone}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase text-muted-foreground">
+                        Registered
+                      </dt>
+                      <dd>{fmt(view.createdAt)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase text-muted-foreground">Domain</dt>
+                      <dd>{a ? domName.get(a.domainId) : "Unassigned"}</dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs font-bold uppercase text-muted-foreground">
+                        PPT Submission
+                      </dt>
+                      <dd>
+                        {view.pptLink ? (
+                          <a
+                            href={view.pptLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-vermilion underline font-mono text-xs"
+                          >
+                            {view.pptLink}
+                          </a>
+                        ) : (
+                          "Pending"
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <ol className="mt-2 space-y-2">
+                    {view.members.map((m, i) => (
+                      <li key={m.id} className="border-2 border-ink bg-card px-3 py-2 text-sm">
+                        <b>{m.name}</b>{" "}
+                        {m.isLeader && (
+                          <span className="ml-1 bg-primary px-1 text-[10px] font-bold uppercase text-primary-foreground">
+                            Leader
+                          </span>
+                        )}
+                        <span className="block text-xs text-muted-foreground">
+                          #{i + 1} · {m.branch} ({m.academicYear}) · {m.email}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              );
+            })()}
         </DialogContent>
       </Dialog>
 
       {/* Edit Team Dialog */}
       <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         <DialogContent className="brut-lg max-h-[90vh] overflow-y-auto rounded-none border-ink bg-cream sm:max-w-2xl">
-          <DialogHeader><DialogTitle className="font-hero text-4xl">Edit {edit?.name}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="font-hero text-4xl">Edit {edit?.name}</DialogTitle>
+          </DialogHeader>
           {edit && (
             <TeamForm
               compact
-              initial={{ teamName: edit.name, leaderPhone: edit.leaderPhone, members: edit.members.map((m) => ({ name: m.name, email: m.email })) }}
+              initial={{
+                teamName: edit.name,
+                leaderPhone: edit.leaderPhone,
+                members: edit.members.map((m) => ({ name: m.name, email: m.email })),
+              }}
               minSize={app.config.minTeamSize}
               maxSize={app.config.maxTeamSize}
               submitLabel="Save changes"
@@ -551,14 +670,25 @@ function TeamsPage() {
         onOpenChange={(v) => !v && setDel(null)}
         title={`Delete ${del?.name ?? ""}?`}
         confirmLabel="Delete team"
-        description={<p>The registration and all member details will be permanently removed. This cannot be undone.</p>}
+        description={
+          <p>
+            The registration and all member details will be permanently removed. This cannot be
+            undone.
+          </p>
+        }
         onConfirm={async () => {
           if (!del) return;
           await deleteTeamFromBackend(del.id);
           const r = deleteTeam(getState(), del.id);
-          if (!r.ok) { toast.error(r.error); return; }
+          if (!r.ok) {
+            toast.error(r.error);
+            return;
+          }
           const s = commit(r.value);
-          if (!s.ok) { toast.error(s.error); return; }
+          if (!s.ok) {
+            toast.error(s.error);
+            return;
+          }
           toast.success("Team deleted.");
           setDel(null);
         }}
@@ -566,4 +696,3 @@ function TeamsPage() {
     </div>
   );
 }
-

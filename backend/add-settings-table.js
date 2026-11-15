@@ -1,13 +1,13 @@
-import { pool } from './src/db/pool.js';
-import { logger } from './src/utils/logger.js';
+import { pool } from "./src/db/pool.js";
+import { logger } from "./src/utils/logger.js";
 
 async function addSettingsTable() {
   const client = await pool.connect();
-  
-  try {
-    await client.query('BEGIN');
 
-    logger.info('Adding settings table if not exists');
+  try {
+    await client.query("BEGIN");
+
+    logger.info("Adding settings table if not exists");
 
     // Settings table for global application settings
     await client.query(`
@@ -29,30 +29,32 @@ async function addSettingsTable() {
       ON CONFLICT (key) DO NOTHING;
     `);
 
-    await client.query('COMMIT');
-    logger.info('Settings table added successfully');
+    await client.query("COMMIT");
+    logger.info("Settings table added successfully");
 
     // Verify
-    const result = await client.query('SELECT * FROM settings');
-    console.log('✅ Settings table created with default values:');
+    const result = await client.query("SELECT * FROM settings");
+    console.log("✅ Settings table created with default values:");
     console.table(result.rows);
 
     await pool.end();
     return true;
   } catch (err) {
-    await client.query('ROLLBACK');
-    logger.error('Failed to add settings table', { error: err.message });
-    console.error('❌ Error:', err);
+    await client.query("ROLLBACK");
+    logger.error("Failed to add settings table", { error: err.message });
+    console.error("❌ Error:", err);
     await pool.end();
     throw err;
   }
 }
 
 // Run migration
-addSettingsTable().then(() => {
-  console.log('✅ Settings table migration successful');
-  process.exit(0);
-}).catch((err) => {
-  console.error('❌ Migration failed:', err.message);
-  process.exit(1);
-});
+addSettingsTable()
+  .then(() => {
+    console.log("✅ Settings table migration successful");
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error("❌ Migration failed:", err.message);
+    process.exit(1);
+  });

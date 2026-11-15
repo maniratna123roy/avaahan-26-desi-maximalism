@@ -4,7 +4,10 @@ let ctx: AudioContext | null = null;
 function ac(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
-    ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    ctx ??= new (
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    )();
     if (ctx.state === "suspended") void ctx.resume();
     return ctx;
   } catch {
@@ -33,5 +36,6 @@ export const sfx = {
   stop: () => tone(180, 0.25, "sawtooth", 0.06),
   reveal: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, "triangle", 0.07, i * 0.09)),
   confirm: () => [392, 523].forEach((f, i) => tone(f, 0.18, "square", 0.05, i * 0.1)),
-  complete: () => [523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, "triangle", 0.07, i * 0.12)),
+  complete: () =>
+    [523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, "triangle", 0.07, i * 0.12)),
 };

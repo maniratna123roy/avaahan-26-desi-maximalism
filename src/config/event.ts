@@ -47,4 +47,3 @@ export const SCHEMA_VERSION = 1;
 export function displayEventName(text: string): string {
   return text.replace(/Avaahan/g, "Avahaan").replace(/avaahan/g, "avahaan");
 }
-

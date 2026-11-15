@@ -9,6 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { inject } from "@vercel/analytics";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -81,7 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Ideathon · Avaahan '26" },
-      { name: "description", content: "Intra-college Ideathon by Phoenix, NSEC — part of Avaahan '26." },
+      {
+        name: "description",
+        content: "Intra-college Ideathon by Phoenix, NSEC — part of Avaahan '26.",
+      },
       { name: "author", content: "Phoenix — NSEC" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -125,9 +129,13 @@ function RootComponent() {
   const app = useAppState();
   useEffect(() => {
     initStore();
+    inject();
   }, []);
   useEffect(() => {
-    document.documentElement.style.setProperty("--hero-font", `"${app.config.heroFont || "Bangers"}"`);
+    document.documentElement.style.setProperty(
+      "--hero-font",
+      `"${app.config.heroFont || "Bangers"}"`,
+    );
   }, [app.config.heroFont]);
 
   return (

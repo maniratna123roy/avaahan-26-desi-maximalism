@@ -1,4 +1,4 @@
-import { logger } from '../utils/logger.js';
+import { logger } from "../utils/logger.js";
 
 export class AppError extends Error {
   constructor(message, statusCode = 500, details = {}) {
@@ -10,7 +10,7 @@ export class AppError extends Error {
 }
 
 export function errorHandler(err, req, res, next) {
-  logger.error('Error caught', {
+  logger.error("Error caught", {
     message: err.message,
     statusCode: err.statusCode || 500,
     path: req.path,
@@ -28,35 +28,33 @@ export function errorHandler(err, req, res, next) {
   }
 
   // Handle PostgreSQL errors
-  if (err.code === '23505') {
+  if (err.code === "23505") {
     return res.status(409).json({
-      error: 'Unique constraint violation',
+      error: "Unique constraint violation",
       statusCode: 409,
-      message: 'This record already exists',
+      message: "This record already exists",
     });
   }
 
-  if (err.code === '23503') {
+  if (err.code === "23503") {
     return res.status(400).json({
-      error: 'Foreign key constraint violation',
+      error: "Foreign key constraint violation",
       statusCode: 400,
-      message: 'Referenced record does not exist',
+      message: "Referenced record does not exist",
     });
   }
 
-  if (err.code === 'ECONNREFUSED') {
+  if (err.code === "ECONNREFUSED") {
     return res.status(503).json({
-      error: 'Database connection failed',
+      error: "Database connection failed",
       statusCode: 503,
-      message: 'Service temporarily unavailable',
+      message: "Service temporarily unavailable",
     });
   }
 
   // Default error response
   res.status(err.statusCode || 500).json({
-    error: process.env.NODE_ENV === 'production' 
-      ? 'Internal server error' 
-      : err.message,
+    error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message,
     statusCode: err.statusCode || 500,
     timestamp: new Date().toISOString(),
   });
