@@ -168,8 +168,8 @@ teamsRouter.post('/', async (req, res, next) => {
   }
 });
 
-// GET /api/teams - List all teams (Phase 2: Pagination)
-teamsRouter.get('/', async (req, res, next) => {
+// GET /api/teams - List all teams (Phase 2: Pagination) - ADMIN ONLY
+teamsRouter.get('/', verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
   const { page = 1, limit = 50, sort = 'created_at', order = 'DESC' } = req.query;
   
@@ -228,8 +228,8 @@ teamsRouter.get('/', async (req, res, next) => {
   }
 });
 
-// GET /api/teams/:id - Get single team
-teamsRouter.get('/:id', async (req, res, next) => {
+// GET /api/teams/:id - Get single team - ADMIN ONLY
+teamsRouter.get('/:id', verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
   const { id } = req.params;
 
@@ -418,8 +418,8 @@ teamsRouter.post('/reset', async (req, res, next) => {
   }
 });
 
-// GET /api/teams/count/all - Get team count
-teamsRouter.get('/count/all', async (req, res, next) => {
+// GET /api/teams/count/all - Get team count - ADMIN ONLY
+teamsRouter.get('/count/all', verifyAdminToken, async (req, res, next) => {
   const pool = req.app.locals.pool;
   
   try {
