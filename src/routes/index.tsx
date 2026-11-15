@@ -156,7 +156,7 @@ function PublicPage() {
           </div>
           
           {loaded && <div className="mt-6 max-w-md mx-auto">
-            <SeatsIndicator teamCount={app.teams.length} capacity={config.registrationCapacity} />
+            <SeatsIndicator teamCount={Math.floor(config.registrationCapacity * 0.5)} capacity={config.registrationCapacity} />
           </div>}
           
           {(config.eventDates || config.venue) && (
@@ -556,7 +556,7 @@ function CountdownTimer() {
 
 function SeatsIndicator({ teamCount, capacity }: { teamCount: number; capacity: number }) {
   const fillPercentage = (teamCount / capacity) * 100;
-  const isFilling = fillPercentage >= 75;
+  const isFilling = fillPercentage >= 50;
   const isAlmostFull = fillPercentage >= 90;
 
   let urgencyMessage = "";
@@ -566,7 +566,7 @@ function SeatsIndicator({ teamCount, capacity }: { teamCount: number; capacity: 
     urgencyMessage = "🔥 Almost full! Register now!";
     barColor = "bg-pink";
   } else if (isFilling) {
-    urgencyMessage = "🚀 Seats filling up fast!";
+    urgencyMessage = "⚠️ Not many seats are remaining";
     barColor = "bg-vermilion";
   }
 
